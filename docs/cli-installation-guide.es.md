@@ -42,13 +42,13 @@ ami list            # muestra el catálogo del ecosistema y el estado local de a
 
 ## 3. Domain Packs y Extensiones de Runtime
 
-Amiga IA organiza sus **39 capacidades** (13 subagentes y 26 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
+Amiga IA organiza sus **38 capacidades** (13 subagentes y 25 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
 
 ```text
 Ecosistema AMIGA IA
 │
 ├── Domain Packs Integrados (Skills y Agentes Declarativos y Portables en Markdown)
-│   ├── essential   (Núcleo base: 11 agentes, 21 skills — obligatorio)
+│   ├── essential   (Núcleo base: 11 agentes, 20 skills — obligatorio)
 │   ├── data        (Analítica y SQL: ami-data-scientist, ami-optimize-sql, ami-build-dashboard)
 │   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency)
 │

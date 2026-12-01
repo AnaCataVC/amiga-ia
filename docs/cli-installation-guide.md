@@ -42,13 +42,13 @@ ami list            # displays the ecosystem catalog and local assistant status
 
 ## 3. Domain Packs & Runtime Extensions
 
-Amiga IA organizes its **39 capabilities** (13 subagents and 26 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
+Amiga IA organizes its **38 capabilities** (13 subagents and 25 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
 
 ```text
 AMIGA IA Ecosystem
 │
 ├── In-Tree Domain Packs (Portable, Declarative Markdown Skills & Agents)
-│   ├── essential   (Core baseline: 11 agents, 21 skills — mandatory)
+│   ├── essential   (Core baseline: 11 agents, 20 skills — mandatory)
 │   ├── data        (Analytics & SQL: ami-data-scientist, ami-optimize-sql, ami-build-dashboard)
 │   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency)
 │
