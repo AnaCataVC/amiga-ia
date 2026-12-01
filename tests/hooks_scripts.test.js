@@ -82,4 +82,30 @@ describe('Hook Scripts Runtime Unit Tests', () => {
     const codexPostRes = runHook(CODEX_POST_HOOK, { tool_input: { command: 'npm test' } });
     assert.strictEqual(codexPostRes.status, 0);
   });
+
+  it('ami-post-tool-use and ami-codex-post-tool-use detect invalid JSON syntax and missing SKILL.md frontmatter', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-post-verify-'));
+    try {
+      const badJson = path.join(tmpDir, 'broken.json');
+      fs.writeFileSync(badJson, '{ "broken": ');
+      const postJson = runHook(POST_HOOK, { tool_input: { file_path: badJson } });
+      assert.strictEqual(postJson.status, 0);
+      assert.ok(postJson.stderr.includes('Invalid JSON syntax'));
+
+      const codexJson = runHook(CODEX_POST_HOOK, { tool_input: { file_path: badJson } });
+      assert.strictEqual(codexJson.status, 0);
+      const parsedCodex = JSON.parse(codexJson.stdout.trim());
+      assert.ok(parsedCodex.hookSpecificOutput.additionalContext.includes('Invalid JSON syntax'));
+
+      const skillDir = path.join(tmpDir, 'skills', 'ami-demo');
+      fs.mkdirSync(skillDir, { recursive: true });
+      const badSkill = path.join(skillDir, 'SKILL.md');
+      fs.writeFileSync(badSkill, '# No frontmatter');
+      const postSkill = runHook(POST_HOOK, { tool_input: { TargetFile: badSkill } });
+      assert.strictEqual(postSkill.status, 0);
+      assert.ok(postSkill.stderr.includes('Missing YAML frontmatter'));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

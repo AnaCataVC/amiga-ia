@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const graders = require('./graders');
+const { parseTranscriptJsonl } = require('./import-transcript');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SCENARIOS_PATH = path.join(__dirname, 'scenarios/headless-scenarios.json');
@@ -87,6 +88,15 @@ function runSelfTest() {
     true
   );
 
+  // 4. Real JSONL session transcript importer check
+  const sampleJsonl = [
+    JSON.stringify({ toolCall: { name: 'view_file', args: { AbsolutePath: 'skills/ami-audit-quality/SKILL.md' } } }),
+    JSON.stringify({ output: 'Audit summary at src/index.js:12.\ngaps: none' })
+  ].join('\n');
+  const importedTraj = parseTranscriptJsonl(sampleJsonl);
+  const importedGrade = gradeTrajectory(data.scenarios[2], importedTraj);
+  assert.strictEqual(importedGrade.passed, true, 'Imported JSONL transcript should pass audit-quality scenario');
+
   console.log(`Behavioral eval self-test PASSED: ${data.scenarios.length} scenarios validated, all grader invariants verified.`);
 }
 
@@ -95,15 +105,18 @@ if (require.main === module) {
     runSelfTest();
   } else {
     const trajIdx = process.argv.indexOf('--trajectory');
+    const transIdx = process.argv.indexOf('--transcript');
     const scenIdx = process.argv.indexOf('--scenario');
-    if (trajIdx === -1 || scenIdx === -1) {
-      console.log('Usage: node evals/behavioral/run-behavioral-evals.js --self-test | --scenario <id> --trajectory <file.json>');
+    if ((trajIdx === -1 && transIdx === -1) || scenIdx === -1) {
+      console.log('Usage: node evals/behavioral/run-behavioral-evals.js --self-test | --scenario <id> (--trajectory <file.json> | --transcript <file.jsonl>)');
       process.exit(0);
     }
     const data = JSON.parse(fs.readFileSync(SCENARIOS_PATH, 'utf8'));
     const scenario = data.scenarios.find(s => s.id === process.argv[scenIdx + 1]);
     if (!scenario) throw new Error(`Scenario not found: ${process.argv[scenIdx + 1]}`);
-    const trajectory = JSON.parse(fs.readFileSync(process.argv[trajIdx + 1], 'utf8'));
+    const trajectory = transIdx !== -1
+      ? parseTranscriptJsonl(fs.readFileSync(process.argv[transIdx + 1], 'utf8'))
+      : JSON.parse(fs.readFileSync(process.argv[trajIdx + 1], 'utf8'));
     const result = gradeTrajectory(scenario, trajectory);
     console.log(JSON.stringify(result, null, 2));
     if (!result.passed) process.exit(1);
