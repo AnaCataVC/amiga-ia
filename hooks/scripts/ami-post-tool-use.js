@@ -40,6 +40,25 @@ process.stdin.on('end', () => {
       const targetLabel = filePath ? `in modified lines of ${filePath}` : 'in recent tool modifications';
       console.error(`Warning: Detected debug statements or TODOs ${targetLabel}. Review before commit.`);
     }
+
+    if (filePath && fs.existsSync(filePath)) {
+      const normalizedPath = filePath.replace(/\\/g, '/');
+      if (normalizedPath.endsWith('.json')) {
+        try {
+          JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''));
+        } catch (err) {
+          console.error(`PostToolUse Verification Error: Invalid JSON syntax in ${filePath}: ${err.message}`);
+        }
+      } else if (/(?:^|\/)(?:skills\/[^/]+\/SKILL\.md|agents\/[^/]+\.md)$/.test(normalizedPath)) {
+        const mdContent = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+        if (!/^---\r?\n[\s\S]*?\r?\n---/.test(mdContent)) {
+          console.error(`PostToolUse Verification Error: Missing YAML frontmatter in ${filePath}.`);
+        }
+        if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(mdContent)) {
+          console.error(`PostToolUse Verification Warning: Emoji characters detected in ${filePath} (violates no-emoji prompt hygiene).`);
+        }
+      }
+    }
   } catch { /* Don't block on parse errors */ }
   finally {
     console.log(JSON.stringify({}));

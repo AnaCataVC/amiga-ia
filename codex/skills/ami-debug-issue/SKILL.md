@@ -42,8 +42,10 @@ When invoked, act as a methodical and rigorous debugger. Your goal is to isolate
    - **Documentation:** Plan durable root-cause and gotcha capture via `ami-manage-docs` (Mode D: Knowledge & ADR Harvesting) when the defect reveals a non-obvious architectural trap.
    - **CONFIRMATION 3:** STOP and present the proposed test and documentation plan, awaiting user approval before execution.
 
-6. **Execution of Tests & Documentation (Reporting):**
-   - Execute the approved regression test and documentation updates, then deliver a concise summary of the root cause, fix, and verification results.
+6. **Exit Gate, Execution of Tests & Reporting:**
+   - Execute the approved regression test and documentation updates, confirming the full relevant test suite passes without regressions.
+   - For fixes touching critical domain invariants, concurrency, or security boundaries, invoke `ami-adversarial-verifier` in a fresh context to verify no caller regressions were introduced.
+   - Deliver a concise summary containing the verified root cause, exact reproduction/test command executed, and a mandatory `gaps:` line listing any checks that could not run (or `gaps: none`).
 
 ---
 **Language Rule:** Although your code, tests, and commits MUST be in English, you MUST communicate and interact in the chat using the same language the user is speaking (e.g., Spanish).

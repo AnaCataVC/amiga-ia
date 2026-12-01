@@ -25,8 +25,10 @@ When invoked, act as a Test Automation Engineer to ensure the repository has ade
      - **DRY Test Setup:** Extract common fixture setup, recurring sample payloads, or teardown logic into shared test helper modules instead of copy-pasting setup blocks across tests.
      - Create or update the relevant test files, verifying both the happy path and critical edge cases.
 
-3. **Reporting:**
-   - If tests were created or updated, output the list of test files modified.
+3. **Exit Gate & Reporting:**
+   - Execute the newly created or updated test suite using the repository's native test runner and confirm every new test passes.
+   - When covering a specific bug fix or invariant, verify falsifiability (confirm the new test fails if the target behavior is broken or reverted).
+   - Output the list of test files modified, the exact test command executed, and a mandatory `gaps:` line listing any unexecuted checks (or `gaps: none`).
    - If coverage was already sufficient, output: **"TEST COVERAGE SUFFICIENT - NO NEW TESTS NEEDED"**.
 
 
