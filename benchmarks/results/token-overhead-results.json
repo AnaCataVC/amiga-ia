@@ -1,15 +1,15 @@
 {
   "benchmark": "Token Overhead & System Prompt Optimization",
   "adrReference": "ADR-004",
-  "timestamp": "2026-10-31T12:56:44.236Z",
+  "timestamp": "2026-11-30T23:15:17.748Z",
   "metrics": {
-    "legacyCatalogTokens": 7139,
-    "compactCatalogTokens": 3975,
-    "savedTokensPerTurn": 3164,
-    "reductionPercentage": 44.32,
+    "legacyCatalogTokens": 6809,
+    "compactCatalogTokens": 3665,
+    "savedTokensPerTurn": 3144,
+    "reductionPercentage": 46.17,
     "targetReductionPercentage": 36.3,
-    "legacyBytes": 20891,
-    "compactBytes": 11379
+    "legacyBytes": 19888,
+    "compactBytes": 10482
   },
   "status": "PASSED",
   "reproducibility": {

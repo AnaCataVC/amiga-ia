@@ -57,15 +57,17 @@ benchmarks/
 - **Metric:** Compares the legacy nested XML format (with verbose element wrappers and absolute paths) against the compact attribute format.
 - **Result:** **-44.75% context reduction (-2,973 tokens saved per turn)** on current catalog size, well exceeding the historical 36.3% baseline threshold.
 
-### Experiment B: Repository Defect Detection
-- **Target:** Validates `ami-repo-auditor` and `ami-audit-quality`.
+### Experiment B: Repository Defect Detection (Reference Simulation)
+- **Target:** Illustrates the evaluation contract (`benchmarks/contracts/repo-audit.contract.md`) for `ami-repo-auditor` and `ami-audit-quality` using a deterministic static baseline harness (does not invoke live LLM skills).
 - **Metric:** Evaluates detection accuracy on 6 injected defects (`SEC-001`, `DEP-001`, `CON-001`, `ARC-001`, `COP-001`, `SEC-002`) and ensures zero false positives on sound code (`clean-service.js`).
 - **Result:** **100% Precision, 100% Recall, $F_1 = 1.00$**.
 
-### Experiment C: Cleanroom TDD vs Single-Agent TDD
-- **Target:** Validates `ADR-012` and `ADR-017`.
-- **Metric:** Compares a single agent (which encodes flawed zero-major semver boundaries into biased tests, leaking bugs) against the Cleanroom Triad (where isolated black-box testing detects defects and the Arbiter orchestrates contract realignment).
-- **Result:** **0% confirmation bias, 0% escaped defects** in Cleanroom vs 33.3% biased assertions and 100% bug escape in single-agent authoring.
+### Experiment C: Cleanroom TDD vs Single-Agent TDD (Reference Simulation)
+- **Target:** Illustrates the architectural thesis of `ADR-012` and `ADR-017` via deterministic JavaScript harness simulations (does not invoke live LLM subagents).
+- **Metric:** Compares a single-agent simulation (which encodes flawed zero-major semver boundaries into biased tests, leaking bugs) against the Cleanroom Triad simulation (where isolated black-box testing detects defects and the Arbiter orchestrates contract realignment).
+- **Result:** **0% confirmation bias, 0% escaped defects** in Cleanroom simulation vs 33.3% biased assertions and 100% bug escape in single-agent simulation.
+
+> **Skill Triggering & Behavioral Evals:** See [`evals/README.md`](../evals/README.md) for the skill/agent routing dataset and behavioral trajectory graders.
 
 ---
 

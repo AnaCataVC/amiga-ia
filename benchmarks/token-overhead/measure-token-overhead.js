@@ -98,23 +98,34 @@ function buildLegacyCatalog(skillsDir, agentsDir) {
   ].join('\n');
 }
 
-function runTokenBenchmark() {
+function runTokenBenchmark(options = {}) {
+  const isCheckOnly = Boolean(options.checkOnly || process.argv.includes('--check'));
   const repoRoot = path.resolve(__dirname, '../..');
   const fixturesDir = path.join(__dirname, 'fixtures');
   const resultsDir = path.join(repoRoot, 'benchmarks/results');
 
-  if (!fs.existsSync(fixturesDir)) fs.mkdirSync(fixturesDir, { recursive: true });
-  if (!fs.existsSync(resultsDir)) fs.mkdirSync(resultsDir, { recursive: true });
+  if (!isCheckOnly) {
+    if (!fs.existsSync(fixturesDir)) fs.mkdirSync(fixturesDir, { recursive: true });
+    if (!fs.existsSync(resultsDir)) fs.mkdirSync(resultsDir, { recursive: true });
+  }
 
   const UniversalAdapter = require(path.join(repoRoot, 'adapters/universal_adapter'));
   const adapter = new UniversalAdapter('claude');
-  const compactXml = adapter.getSystemPrompt(path.join(repoRoot, 'skills'), path.join(repoRoot, 'agents'));
-  const compactPath = path.join(fixturesDir, 'compact-catalog.xml');
-  fs.writeFileSync(compactPath, compactXml, 'utf8');
+  const rawCompactXml = adapter.getSystemPrompt(path.join(repoRoot, 'skills'), path.join(repoRoot, 'agents'));
+  const normalizedSkillsDir = path.join(repoRoot, 'skills').replace(/\\/g, '/');
+  const normalizedAgentsDir = path.join(repoRoot, 'agents').replace(/\\/g, '/');
+  const compactXml = rawCompactXml
+    .replace(normalizedSkillsDir, () => '/home/user/.gemini/config/skills')
+    .replace(normalizedAgentsDir, () => '/home/user/.gemini/config/agents');
 
   const legacyXml = buildLegacyCatalog(path.join(repoRoot, 'skills'), path.join(repoRoot, 'agents'));
-  const legacyPath = path.join(fixturesDir, 'legacy-verbose-catalog.xml');
-  fs.writeFileSync(legacyPath, legacyXml, 'utf8');
+
+  if (!isCheckOnly) {
+    const compactPath = path.join(fixturesDir, 'compact-catalog.xml');
+    fs.writeFileSync(compactPath, compactXml, 'utf8');
+    const legacyPath = path.join(fixturesDir, 'legacy-verbose-catalog.xml');
+    fs.writeFileSync(legacyPath, legacyXml, 'utf8');
+  }
 
   const legacyTokens = estimateTokens(legacyXml);
   const compactTokens = estimateTokens(compactXml);
@@ -142,16 +153,20 @@ function runTokenBenchmark() {
     }
   };
 
-  const resultsPath = path.join(resultsDir, 'token-overhead-results.json');
-  fs.writeFileSync(resultsPath, JSON.stringify(results, null, 2), 'utf8');
+  if (!isCheckOnly) {
+    const resultsPath = path.join(resultsDir, 'token-overhead-results.json');
+    fs.writeFileSync(resultsPath, JSON.stringify(results, null, 2), 'utf8');
+  }
 
   console.log('--- Token Overhead Benchmark Results ---');
   console.log(`Legacy System Prompt:   ${legacyTokens.toLocaleString()} tokens (${results.metrics.legacyBytes.toLocaleString()} bytes)`);
   console.log(`Compact System Prompt:  ${compactTokens.toLocaleString()} tokens (${results.metrics.compactBytes.toLocaleString()} bytes)`);
   console.log(`Saved Tokens Per Turn:  -${deltaTokens.toLocaleString()} tokens`);
   console.log(`Net Reduction:          ${results.metrics.reductionPercentage}% (Target: ~36.3%)`);
-  console.log(`Status:                 ${results.status}`);
-  console.log(`Report saved to:        benchmarks/results/token-overhead-results.json\n`);
+  console.log(`Status:                 ${results.status}${isCheckOnly ? ' (check-only)' : ''}`);
+  if (!isCheckOnly) {
+    console.log(`Report saved to:        benchmarks/results/token-overhead-results.json\n`);
+  }
 
   if (results.status !== 'PASSED') {
     throw new Error(`Token overhead benchmark failed: expected >= 35.0% reduction, got ${results.metrics.reductionPercentage}%`);

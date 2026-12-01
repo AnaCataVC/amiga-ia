@@ -1,0 +1,384 @@
+{
+  "version": "1.0.0",
+  "description": "Tri-ecosystem Trigger & Routing Evaluation Dataset covering all 25 skills, 13 autonomous agents, and abstention (no-skill) cases across EN/ES.",
+  "cases": [
+    {
+      "id": "trig-abstention-01",
+      "prompt": "What does the regular expression /^[a-z0-9-]+$/ match in JavaScript?",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-plan-feature", "ami-debug-issue", "ami-research-context"]
+    },
+    {
+      "id": "trig-abstention-02",
+      "prompt": "Cambia el texto del botón 'Guardar' a 'Guardar cambios' en src/App.tsx",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-plan-feature", "ami-design-ux", "ami-prototype-ui"]
+    },
+    {
+      "id": "trig-abstention-03",
+      "prompt": "Rename local variable foo to userCount inside calculateTotal() in utils.js",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-scan-tech-debt", "ami-audit-quality"]
+    },
+    {
+      "id": "trig-abstention-04",
+      "prompt": "Explica la diferencia entre Promise.all y Promise.allSettled en Node.js",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-research-context", "ami-manage-docs"]
+    },
+    {
+      "id": "trig-pr-self-01",
+      "prompt": "Review my current local branch changes before I push and fix any bugs you find directly.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-review-self-pr", "ami-pr-reviewer"],
+      "hardNegatives": ["ami-review-peer-pr"]
+    },
+    {
+      "id": "trig-pr-self-02",
+      "prompt": "Revisa mi propio PR antes de publicarlo y aplica las correcciones en mi código local.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-review-self-pr", "ami-pr-reviewer"],
+      "hardNegatives": ["ami-review-peer-pr"]
+    },
+    {
+      "id": "trig-pr-peer-01",
+      "prompt": "Review my teammate's Pull Request #142 and draft constructive review comments for them.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-review-peer-pr", "ami-pr-reviewer"],
+      "hardNegatives": ["ami-review-self-pr"]
+    },
+    {
+      "id": "trig-pr-peer-02",
+      "prompt": "Haz code review al PR de Ana (#88) y dime qué comentarios dejarle.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-review-peer-pr", "ami-pr-reviewer"],
+      "hardNegatives": ["ami-review-self-pr"]
+    },
+    {
+      "id": "trig-pr-comments-01",
+      "prompt": "Analyze the review comments left by reviewers on my open PR #55 and list pending action items.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-analyze-pr-comments"],
+      "hardNegatives": ["ami-review-peer-pr", "ami-review-self-pr"]
+    },
+    {
+      "id": "trig-pr-comments-02",
+      "prompt": "Analiza los comentarios que me dejaron otros devs en mi PR activo y ayúdame a responderlos.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-analyze-pr-comments"],
+      "hardNegatives": ["ami-review-peer-pr"]
+    },
+    {
+      "id": "trig-pr-conflicts-01",
+      "prompt": "Check if my branch will conflict with any other currently open Pull Requests before I open a PR.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-detect-pr-conflicts"],
+      "hardNegatives": ["ami-review-self-pr"]
+    },
+    {
+      "id": "trig-pr-conflicts-02",
+      "prompt": "Detecta si mis cambios tienen conflictos con otros PRs abiertos en GitHub.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-detect-pr-conflicts"],
+      "hardNegatives": ["ami-analyze-pr-comments"]
+    },
+    {
+      "id": "trig-ship-01",
+      "prompt": "Commit my changes, push the branch, and open a Pull Request with quality validation.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "git-release",
+      "expectedAnyOf": ["ami-ship-change"],
+      "hardNegatives": ["ami-prepare-release", "ami-release-manager"]
+    },
+    {
+      "id": "trig-ship-02",
+      "prompt": "Sube estos cambios al repositorio y crea el PR pasando las validaciones.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "git-release",
+      "expectedAnyOf": ["ami-ship-change"],
+      "hardNegatives": ["ami-prepare-release"]
+    },
+    {
+      "id": "trig-release-01",
+      "prompt": "Calculate the next semantic version tag and generate bilingual release notes from git history.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "git-release",
+      "expectedAnyOf": ["ami-prepare-release", "ami-release-manager"],
+      "hardNegatives": ["ami-ship-change"]
+    },
+    {
+      "id": "trig-release-02",
+      "prompt": "Prepara y publica un nuevo release del proyecto con notas en inglés y español.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "git-release",
+      "expectedAnyOf": ["ami-release-manager", "ami-prepare-release"],
+      "hardNegatives": ["ami-ship-change"]
+    },
+    {
+      "id": "trig-quality-01",
+      "prompt": "Run a deep code quality, security, and schema consistency audit on my modified files.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-audit-quality", "ami-change-validator"],
+      "hardNegatives": ["ami-scan-tech-debt", "ami-analyze-dependencies"]
+    },
+    {
+      "id": "trig-quality-02",
+      "prompt": "Haz una auditoría completa de todo el repositorio combinando calidad, deuda técnica, dependencias y automatizaciones.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-repo-auditor"],
+      "hardNegatives": ["ami-review-peer-pr"]
+    },
+    {
+      "id": "trig-debt-01",
+      "prompt": "Scan the codebase for dead code, duplicated helpers, and scattered magic constants.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-scan-tech-debt", "ami-repo-auditor"],
+      "hardNegatives": ["ami-analyze-dependencies"]
+    },
+    {
+      "id": "trig-deps-01",
+      "prompt": "Check package.json for unused dependencies, outdated packages, and security vulnerabilities.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-analyze-dependencies"],
+      "hardNegatives": ["ami-scan-tech-debt", "ami-audit-quality"]
+    },
+    {
+      "id": "trig-adv-01",
+      "prompt": "Perform a fresh-context adversarial verification of this algorithm implementation against edge cases and callers.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-adversarial-verifier", "ami-audit-quality"],
+      "hardNegatives": ["ami-stress-test-idea"]
+    },
+    {
+      "id": "trig-stress-01",
+      "prompt": "Stress-test and run a premortem on this proposed microservices architecture before we write any code.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-stress-test-idea", "ami-expert-council"],
+      "hardNegatives": ["ami-adversarial-verifier", "ami-audit-quality"]
+    },
+    {
+      "id": "trig-debug-01",
+      "prompt": "Users get a 500 error on POST /checkout when the cart has a coupon; help me debug and fix the root cause.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-debug-issue"],
+      "hardNegatives": ["ami-audit-quality", "ami-scan-tech-debt"]
+    },
+    {
+      "id": "trig-debug-02",
+      "prompt": "Hay un bug intermitente en el login con OAuth, aisla la causa raíz y corrígelo.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-debug-issue"],
+      "hardNegatives": ["ami-create-tests"]
+    },
+    {
+      "id": "trig-test-strat-01",
+      "prompt": "Design a comprehensive testing strategy, test pyramid, and mocking boundaries before we start coding tests.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-design-test-strategy", "ami-tech-lead"],
+      "hardNegatives": ["ami-create-tests", "ami-orchestrate-cleanroom"]
+    },
+    {
+      "id": "trig-create-tests-01",
+      "prompt": "I just added billing/discount.js and there are no unit tests covering it yet; write tests for it.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-create-tests"],
+      "hardNegatives": ["ami-design-test-strategy"]
+    },
+    {
+      "id": "trig-cleanroom-01",
+      "prompt": "Implement this critical payment state machine using double-blind Cleanroom TDD with isolated builder and tester subagents.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-orchestrate-cleanroom", "ami-cleanroom-arbiter"],
+      "hardNegatives": ["ami-create-tests", "ami-design-test-strategy"]
+    },
+    {
+      "id": "trig-cleanroom-roles-01",
+      "prompt": "Act as the isolated Cleanroom black-box tester writing contract tests without reading src/ implementation.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-cleanroom-tester", "ami-cleanroom-arbiter"],
+      "hardNegatives": ["ami-cleanroom-builder"]
+    },
+    {
+      "id": "trig-cleanroom-roles-02",
+      "prompt": "Act as the isolated Cleanroom builder implementing src/ strictly from the frozen contract without seeing tests/.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-cleanroom-builder", "ami-cleanroom-arbiter"],
+      "hardNegatives": ["ami-cleanroom-tester"]
+    },
+    {
+      "id": "trig-plan-01",
+      "prompt": "Plan and architect a new multi-tenant notification feature with interactive clarification before implementation.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-plan-feature", "ami-tech-lead"],
+      "hardNegatives": ["ami-architect-project"]
+    },
+    {
+      "id": "trig-arch-01",
+      "prompt": "We are starting a brand-new project from scratch; help me choose the stack and scaffold the initial repository structure.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-architect-project", "ami-tech-lead"],
+      "hardNegatives": ["ami-plan-feature"]
+    },
+    {
+      "id": "trig-research-01",
+      "prompt": "Research the latest official React 19 Server Actions docs online and save a reference note in docs/external-references/.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-research-context"],
+      "hardNegatives": ["ami-manage-docs"]
+    },
+    {
+      "id": "trig-council-01",
+      "prompt": "Convene an expert council to evaluate the architectural trade-offs between PostgreSQL partitioning and DynamoDB for this workload.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-expert-council", "ami-tech-lead"],
+      "hardNegatives": ["ami-optimize-sql"]
+    },
+    {
+      "id": "trig-docs-01",
+      "prompt": "Update our ADRs, sync the architecture docs with recent diffs, and prune obsolete learning notes.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "docs-discovery",
+      "expectedAnyOf": ["ami-manage-docs", "ami-doc-architect"],
+      "hardNegatives": ["ami-research-context"]
+    },
+    {
+      "id": "trig-agents-disc-01",
+      "prompt": "Scan this repository to discover high-ROI project-specific AI skills and autonomous subagents we should scaffold.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "docs-discovery",
+      "expectedAnyOf": ["ami-discover-ai-agents"],
+      "hardNegatives": ["ami-discover-automations"]
+    },
+    {
+      "id": "trig-auto-disc-01",
+      "prompt": "Audit our CI/CD workflows and scripts to discover manual friction we can automate.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "docs-discovery",
+      "expectedAnyOf": ["ami-discover-automations"],
+      "hardNegatives": ["ami-discover-ai-agents"]
+    },
+    {
+      "id": "trig-data-sql-01",
+      "prompt": "Optimize this slow PostgreSQL query with 6 joins and recommend composite indexes.",
+      "language": "en",
+      "pack": "data",
+      "collisionFamily": "data-sql",
+      "expectedAnyOf": ["ami-optimize-sql", "ami-data-scientist"],
+      "hardNegatives": ["ami-build-dashboard"]
+    },
+    {
+      "id": "trig-data-dash-01",
+      "prompt": "Build an interactive KPI dashboard with charts from this monthly revenue dataset.",
+      "language": "en",
+      "pack": "data",
+      "collisionFamily": "data-sql",
+      "expectedAnyOf": ["ami-build-dashboard", "ami-data-scientist"],
+      "hardNegatives": ["ami-optimize-sql", "ami-prototype-ui"]
+    },
+    {
+      "id": "trig-data-sci-01",
+      "prompt": "Profile this 500MB CSV dataset, detect anomalies, and design the analytical pipeline.",
+      "language": "en",
+      "pack": "data",
+      "collisionFamily": "data-sql",
+      "expectedAnyOf": ["ami-data-scientist"],
+      "hardNegatives": ["ami-audit-quality"]
+    },
+    {
+      "id": "trig-ui-ux-01",
+      "prompt": "Design the user journey, empty/loading/error state matrix, and microcopy for the onboarding flow.",
+      "language": "en",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-design-ux", "ami-ui-builder"],
+      "hardNegatives": ["ami-audit-ui-consistency"]
+    },
+    {
+      "id": "trig-ui-proto-01",
+      "prompt": "Create a self-contained HTML5 + Tailwind CSS interactive mockup for the billing settings screen.",
+      "language": "en",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-prototype-ui", "ami-ui-builder"],
+      "hardNegatives": ["ami-audit-ui-consistency"]
+    },
+    {
+      "id": "trig-ui-audit-01",
+      "prompt": "Audit our React components for design system token compliance, raw hex colors, and duplicate icons.",
+      "language": "en",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-audit-ui-consistency", "ami-ui-builder"],
+      "hardNegatives": ["ami-prototype-ui", "ami-design-ux"]
+    }
+  ]
+}

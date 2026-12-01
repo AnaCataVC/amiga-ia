@@ -9,13 +9,13 @@ You are operating in the claude environment.
   <skill>
     <name>ami-analyze-pr-comments</name>
     <location>/home/user/.gemini/config/skills/ami-analyze-pr-comments/SKILL.md</location>
-    <description>Analyzes code review comments left by other developers on an active Pull Request, extracting pending tasks, suggestions, and offering to reply.</description>
+    <description>Analyzes code review comments left by other developers on an active Pull Request, extracting pending tasks, verifying fixes, and drafting concise, evidence-backed threaded replies.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
     <name>ami-architect-project</name>
     <location>/home/user/.gemini/config/skills/ami-architect-project/SKILL.md</location>
-    <description>Interactively sets up the initial architecture of a new project. It gathers requirements, researches technologies, proposes a stack and folder structure with constant user interaction, and finally scaffolds the initial files and a comprehensive README.md.</description>
+    <description>Interactive greenfield project architecture workflow. Gathers requirements, researches current tech stacks, proposes folder structures with user confirmation, and scaffolds initial files and documentation.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
@@ -45,7 +45,7 @@ You are operating in the claude environment.
   <skill>
     <name>ami-debug-issue</name>
     <location>/home/user/.gemini/config/skills/ami-debug-issue/SKILL.md</location>
-    <description>Must be triggered whenever the user asks to solve a problem, fix a bug, or debug an issue. Performs an organized debugging process, systematically isolating the root cause without assumptions, and concludes by writing tests and documentation to prevent regressions.</description>
+    <description>Isolate non-obvious root causes of reproducible bugs (multi-layer regressions, stateful or intermittent failures, or bugs surviving a first fix) via systematic bisection, hypothesis testing, and regression tests.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
@@ -93,19 +93,13 @@ You are operating in the claude environment.
   <skill>
     <name>ami-orchestrate-cleanroom</name>
     <location>/home/user/.gemini/config/skills/ami-orchestrate-cleanroom/SKILL.md</location>
-    <description>Master Double-Blind (Cleanroom) TDD orchestrator. Use when developing features or critical components with strict reliability, zero confirmation bias, and isolated implementer and test-generator subagents. Interactively clarifies specifications, resolves interface doubts and proposes signature improvements with the user, freezes formal interface contracts, dispatches blind subagents, executes test harnesses, and adjudicates failures.</description>
-    <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
-  </skill>
-  <skill>
-    <name>ami-plan-commits</name>
-    <location>/home/user/.gemini/config/skills/ami-plan-commits/SKILL.md</location>
-    <description>Analyzes the working tree for uncommitted work, proposes a structured set of commits, waits for user approval, and executes them.</description>
+    <description>Orchestrate double-blind Cleanroom TDD for well-specified features and critical modules. Clarifies edge cases, freezes a formal interface contract, dispatches isolated builder and black-box tester subagents, and arbitrates failures.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
     <name>ami-plan-feature</name>
     <location>/home/user/.gemini/config/skills/ami-plan-feature/SKILL.md</location>
-    <description>Interactive feature planning and architecture orchestration workflow. Use when designing, scoping, or planning the implementation of a new feature, user story, capability, or substantial modification. Interactively interviews the user to clarify ambiguities and doubts, proactively proposes technical suggestions and architectural alternatives, investigates external context and internal codebase, drafts a comprehensive implementation plan, and orchestrates execution.</description>
+    <description>Interactive feature planning and architecture workflow. Clarifies ambiguities, proposes technical trade-offs, researches codebase and external context, drafts implementation plans, and orchestrates execution.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
@@ -129,19 +123,25 @@ You are operating in the claude environment.
   <skill>
     <name>ami-review-peer-pr</name>
     <location>/home/user/.gemini/config/skills/ami-review-peer-pr/SKILL.md</location>
-    <description>Use ONLY when reviewing Pull Requests authored by OTHER PEOPLE (peer review). It focuses on generating code review observations with criticality levels and drafting review comments for teammates. If reviewing your OWN Pull Request or branch to apply local fixes before publishing, use ami-review-self-pr instead.</description>
+    <description>Reviews Pull Requests authored by OTHER developers (peer review). Performs static path tracing, falsification checks, and drafts evidence-backed review comments without executing peer code. For your own PRs, use ami-review-self-pr.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
     <name>ami-review-self-pr</name>
     <location>/home/user/.gemini/config/skills/ami-review-self-pr/SKILL.md</location>
-    <description>Use ONLY when reviewing YOUR OWN Pull Requests, local branches, or work-in-progress code before publishing. Instead of leaving comments, it acts as a stringent Senior Engineer to proactively find flaws and apply concrete code fixes locally. If reviewing a teammate's or another person's Pull Request to leave review comments, use ami-review-peer-pr instead.</description>
+    <description>Reviews YOUR OWN Pull Requests, local branches, or uncommitted changes before publishing. Proactively finds semantic flaws, verifies test neutralization, and applies concrete fixes locally. For peer PRs, use ami-review-peer-pr.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
     <name>ami-scan-tech-debt</name>
     <location>/home/user/.gemini/config/skills/ami-scan-tech-debt/SKILL.md</location>
     <description>Analyzes repository code for technical debt, including dead code, duplication, constants centralization, and architectural inconsistencies. Provides a classified report based on criticality, effort, and risk.</description>
+    <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
+  </skill>
+  <skill>
+    <name>ami-ship-change</name>
+    <location>/home/user/.gemini/config/skills/ami-ship-change/SKILL.md</location>
+    <description>Main-session git and shipping orchestrator for commit-only, push, and pr modes. Plans Conventional Commits and coordinates validation, self-review, post-commit adversarial checks, push, and PR creation with confirmation gates.</description>
     <execution_policy>Strictly load this skill via view_file when prompted by user intention matching the description.</execution_policy>
   </skill>
   <skill>
@@ -155,7 +155,13 @@ You are operating in the claude environment.
   <agent>
     <name>ami-adversarial-verifier</name>
     <location>/home/user/.gemini/config/agents/ami-adversarial-verifier.md</location>
-    <description>Fresh-context reviewer given only the diff and requirement, which tries to break the change. Returns confirmed defects or no defects found, never subjective improvements.</description>
+    <description>Fresh-context reviewer given only the diff and requirement, which tries to break the change. Returns confirmed behavioral defects, contract mismatches, or unguarded test claims, never subjective improvements.</description>
+    <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
+  </agent>
+  <agent>
+    <name>ami-change-validator</name>
+    <location>/home/user/.gemini/config/agents/ami-change-validator.md</location>
+    <description>Read-only change and PR readiness validator. Runs repo-native quality, dependency, and test gates, and in pr mode checks size, conflicts, docs drift, and drafts a verified PR description. Never edits files, commits, or reviews code.</description>
     <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
   </agent>
   <agent>
@@ -195,21 +201,9 @@ You are operating in the claude environment.
     <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
   </agent>
   <agent>
-    <name>ami-pr-publisher</name>
-    <location>/home/user/.gemini/config/agents/ami-pr-publisher.md</location>
-    <description>Master PR preparation and creation orchestrator. Invoke when creating, reviewing before submission, or publishing a new Pull Request.</description>
-    <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
-  </agent>
-  <agent>
     <name>ami-pr-reviewer</name>
     <location>/home/user/.gemini/config/agents/ami-pr-reviewer.md</location>
-    <description>Master PR review orchestrator. Invoke when inspecting, analyzing, evaluating, or reviewing existing Pull Requests (self-review, peer-review, or comment analysis).</description>
-    <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
-  </agent>
-  <agent>
-    <name>ami-push-assistant</name>
-    <location>/home/user/.gemini/config/agents/ami-push-assistant.md</location>
-    <description>Pre-push quality, security, and git consistency orchestrator. Invoke whenever pushing code, performing git push, or uploading changes.</description>
+    <description>Master PR review orchestrator. Resolves authorship, stack topology, and cross-reference holds, routing to self-review, peer-review, multi-PR batch audits, or comment analysis.</description>
     <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
   </agent>
   <agent>
@@ -233,7 +227,7 @@ You are operating in the claude environment.
   <agent>
     <name>ami-ui-builder</name>
     <location>/home/user/.gemini/config/agents/ami-ui-builder.md</location>
-    <description>Master UI, UX, and prototype specialist. Invoke to design interaction state matrices, build interactive HTML5/Tailwind mockups, standalone UI prototypes, landing pages, and living interface documentation without polluting the primary context window.</description>
+    <description>UI, UX, and rapid prototyping specialist. Designs interaction state matrices and builds self-contained HTML5/Tailwind mockups, prototypes, and living specs in an isolated context.</description>
     <execution_policy>Dispatch this agent via invoke_subagent when domain orchestration requires multi-skill delegation.</execution_policy>
   </agent>
 </available_agents>

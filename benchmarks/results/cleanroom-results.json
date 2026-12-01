@@ -1,7 +1,7 @@
 {
   "benchmark": "Double-Blind Cleanroom TDD vs Single-Agent TDD Benchmark",
   "contractReference": "benchmarks/contracts/cleanroom-evaluation.contract.md",
-  "timestamp": "2026-10-27T11:44:10.181Z",
+  "timestamp": "2026-11-30T23:15:17.804Z",
   "modes": {
     "singleAgent": {
       "totalTestsAuthored": 3,
