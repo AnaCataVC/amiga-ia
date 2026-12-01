@@ -24,7 +24,7 @@ This skill audits **repository software engineering automations** across three a
 - Check if an automation inventory already exists in `docs/automations.md` or prior audits. If up to date, use it as a baseline instead of redundant scanning.
 - If documentation is missing or ambiguous, ask the user for brief clarification on the project's runtime stack.
 
-### 2. Phase 1 - Existing Automation Inventory & Health Audit
+### 2. Existing Automation Inventory & Health Audit
 - Scan the repository structure for configured automations:
   - **CI/CD Workflows:** Inspect `.github/workflows/`, `.gitlab-ci.yml`, or equivalent pipelines. Check trigger events (`push`, `pull_request`, `schedule`), secret usage, and outdated third-party action versions.
   - **Task Runners & Package Scripts:** Inspect `package.json` (`scripts`), `Makefile`, `justfile`, `Taskfile.yml`, `scripts/`, or build configs. Identify what commands developers frequently execute.
@@ -35,14 +35,14 @@ This skill audits **repository software engineering automations** across three a
   - `[NEEDS_UPDATE]`: Deprecated action versions, unpinned actions, duplicated commands, or lack of caching.
   - `[BROKEN]`: Syntax errors, dead scripts pointing to non-existent files, or missing environment secrets.
 
-### 3. Phase 2 - Manual Toil & Opportunity Discovery
+### 3. Manual Toil & Opportunity Discovery
 - Cross-reference documented procedures (`README.md`, `CONTRIBUTING.md`, runbooks) and commit history against discovered automations to identify repetitive manual friction:
   - **Missing CI/CD Quality Gates:** Codebase has test suites, linters, or typecheckers but lacks automated CI runs on Pull Requests.
   - **Manual Release/Packaging Friction:** Release steps described as manual compilation, version tagging, or distribution without automated workflows.
   - **Orphaned Repetitive Tasks:** Common development multi-step commands (e.g. clean build, local database reset, fixture loading) that developers run manually without an aggregated script.
   - **Missing Housekeeping:** Absence of automated dependency audits, lint fixes, or cache pruning scripts.
 
-### 4. Phase 3 - Prioritized Classification & ROI Matrix
+### 4. Prioritized Classification & ROI Matrix
 - Formulate the findings into two distinct tables directly in chat:
   1. **Existing Automations Inventory:**
      - Component / Path
@@ -56,7 +56,7 @@ This skill audits **repository software engineering automations** across three a
      - **Implementation Effort:** (`[EASY]`, `[MODERATE]`, `[HARD]`)
      - Concrete Actionable Snippet or Configuration Template
 
-### 5. Phase 4 - Confirmation Gate
+### 5. Confirmation Gate
 - **CONFIRMATION 1 - Persistence & Execution:**
   - STOP and present the complete findings to the user.
   - Ask the user whether they want to:

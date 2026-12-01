@@ -1,7 +1,7 @@
 ---
 name: ami-audit-quality
 description: Performs a deep code quality, security, data schema consistency, and structure audit on modified files using both test execution and code inspection.
-allowed-tools: Bash, Read, Grep, Edit, Write
+allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent
 ---
 
 # Skill: Push Quality Auditor

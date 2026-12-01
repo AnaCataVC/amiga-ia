@@ -43,7 +43,7 @@ Before proposing capabilities, apply the strict architectural distinction:
   - *Ambiguity Rule:* `.agents/` alone is shared between Antigravity and Codex. Require a secondary platform signal before inferring default. If no clear platform is detected, do not mark any option as Recommended.
   - Scan existing local customizations in `.agents/skills/`, `.agents/agents/`, `.claude/skills/`, `.claude/agents/`, and `.codex/agents/` (as well as global configurations) to prevent proposing duplicate capabilities.
 
-### 2. Phase 1 - Domain & Workflow Analysis
+### 2. Domain & Workflow Analysis
 - Scan the repository for high-friction domain workflows:
   - Complex recurring domain logic (e.g., database seeds, payment reconciliations, API payload validators).
   - Repetitive multi-step tasks that require domain context knowledge.
@@ -53,7 +53,7 @@ Before proposing capabilities, apply the strict architectural distinction:
   - Skills: `<repo>-<verb>-<object>` (e.g. `billing-reconcile-invoices`, `auth-validate-tokens`).
   - Agents: `<repo>-<noun>` (e.g. `billing-auditor`, `auth-verifier`).
 
-### 3. Phase 2 - Prioritized Proposal & Interactive Consultation
+### 3. Prioritized Proposal & Interactive Consultation
 - Present the proposals in a clear Markdown summary table directly in the chat:
   - **Type:** `Skill` vs `Agent`
   - **Proposed Name:** `<repo>-<verb>-<object>` or `<repo>-<noun>`
@@ -73,7 +73,7 @@ Before proposing capabilities, apply the strict architectural distinction:
        - If no platform was detected, present unranked options without pre-assumption.
   - Await explicit user response before proceeding.
 
-### 4. Phase 3 - Multi-Platform Native Scaffolding & Pre-Write Gate
+### 4. Multi-Platform Native Scaffolding & Pre-Write Gate
 - **CONFIRMATION 2 - File Write & Overwrite Gate:**
   - STOP and list every exact destination path to be created.
   - If any target file already exists on disk, explicitly warn the user and list the file that would be overwritten.
@@ -114,7 +114,7 @@ Before proposing capabilities, apply the strict architectural distinction:
 - Frontmatter descriptions must be under 50 words.
 - All code and markdown instructions written in English.
 
-### 5. Phase 4 - Verification & Operational Summary
+### 5. Verification & Operational Summary
 - Verify that created files exist on disk and have valid YAML or TOML syntax.
 - If TOML files were generated, verify they contain LF line endings.
 - Present a final operational guide showing:
