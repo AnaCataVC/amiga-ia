@@ -102,6 +102,28 @@ function checkReadmeCounts(relPath, skills, agents, errors) {
   }
 }
 
+function checkCliGuideCounts(relPath, skills, agents, errors) {
+  const fullPath = path.join(rootDir, relPath);
+  if (!fs.existsSync(fullPath)) return;
+  const content = fs.readFileSync(fullPath, 'utf8');
+  const totalExpected = skills.length + agents.length;
+
+  const totalMatch = content.match(/\*\*(\d+)\s+(?:capabilities|capacidades)\*\*/);
+  if (totalMatch && Number(totalMatch[1]) !== totalExpected) {
+    errors.push(`${relPath} reports ${totalMatch[1]} total capabilities, expected ${totalExpected}`);
+  }
+
+  const pairMatch = content.match(/\((\d+)\s+(?:subagents|subagentes)\s+(?:and|y)\s+(\d+)\s+(?:declarative skills|skills declarativas)\)/);
+  if (pairMatch) {
+    if (Number(pairMatch[1]) !== agents.length) {
+      errors.push(`${relPath} reports ${pairMatch[1]} subagents, expected ${agents.length}`);
+    }
+    if (Number(pairMatch[2]) !== skills.length) {
+      errors.push(`${relPath} reports ${pairMatch[2]} skills, expected ${skills.length}`);
+    }
+  }
+}
+
 function main() {
   const skills = getSkills();
   const agents = getAgents();
@@ -112,6 +134,8 @@ function main() {
   checkPacksRegistry(skills, agents, errors);
   checkReadmeCounts('README.md', skills, agents, errors);
   checkReadmeCounts('README.es.md', skills, agents, errors);
+  checkCliGuideCounts('docs/cli-installation-guide.md', skills, agents, errors);
+  checkCliGuideCounts('docs/cli-installation-guide.es.md', skills, agents, errors);
 
   if (errors.length > 0) {
     console.error('Catalog sync check failed:');

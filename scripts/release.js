@@ -14,6 +14,7 @@ function isNonProductFile(filePath) {
   const normalized = filePath.replace(/\\/g, '/').toLowerCase();
   if (normalized.startsWith('docs/')) return true;
   if (normalized.startsWith('benchmarks/')) return true;
+  if (normalized.startsWith('evals/')) return true;
   if (normalized.startsWith('tests/') || normalized.startsWith('test/')) return true;
   if (normalized.startsWith('.github/')) return true;
   if (normalized.startsWith('.agents/')) return true;

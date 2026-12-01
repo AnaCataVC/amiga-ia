@@ -34,5 +34,11 @@ jobs:
       - name: Run diagnostic doctor
         run: node bin/setup.js --doctor
 
+      - name: Verify token overhead budget
+        run: npm run benchmark:check
+
+      - name: Validate evals datasets and graders
+        run: npm run eval:validate
+
       - name: Run tests
         run: npm test

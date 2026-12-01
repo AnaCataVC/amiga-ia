@@ -953,6 +953,11 @@ async function runDoctor() {
     console.log(pc.yellow(`⚠️  Diagnostic complete: Found ${issueCount} warning(s)/issue(s).`));
   }
   console.log(pc.cyan('======================================================\n'));
+
+  const isStrict = process.argv.includes('--strict');
+  if (invalidDefinitions > 0 || (isStrict && issueCount > 0)) {
+    process.exitCode = 1;
+  }
 }
 
 function checkLegacyDirs() {
