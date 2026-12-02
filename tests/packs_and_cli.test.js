@@ -102,39 +102,94 @@ describe('Amiga IA Receipt Lifecycle Tests', () => {
 
 describe('Amiga IA Claude Mods Runtime Extension Tests', () => {
 
-  test('installClaudeMods installs mods into target directory and records receipt', () => {
+  test('installClaudeMods installs mods into target directory, reads version, and syncs settings.json', () => {
     const tmpClaudeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-claude-ext-test-'));
     
-    // Create mock source repository with mods
+    // Create mock source repository with mods and package.json
     const tmpSourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ami-claude-mods-src-'));
+    fs.writeFileSync(path.join(tmpSourceDir, 'package.json'), JSON.stringify({ name: 'ami-claude-mods', version: '0.9.4' }));
     const sourceModsDir = path.join(tmpSourceDir, 'mods');
     fs.mkdirSync(path.join(sourceModsDir, 'hooks-viewer'), { recursive: true });
     fs.writeFileSync(path.join(sourceModsDir, 'hooks-viewer', 'package.json'), JSON.stringify({ name: 'hooks-viewer' }));
     fs.mkdirSync(path.join(sourceModsDir, 'cleanroom-guard'), { recursive: true });
     fs.writeFileSync(path.join(sourceModsDir, 'cleanroom-guard', 'package.json'), JSON.stringify({ name: 'cleanroom-guard' }));
 
+    // Seed stale file in destination mod to verify clean replacement
+    const staleModDir = path.join(tmpClaudeDir, 'mods', 'hooks-viewer');
+    fs.mkdirSync(staleModDir, { recursive: true });
+    fs.writeFileSync(path.join(staleModDir, 'obsolete.txt'), 'stale');
+
+    // Seed existing settings.json with unrelated env var
+    const settingsPath = path.join(tmpClaudeDir, 'settings.json');
+    fs.writeFileSync(settingsPath, JSON.stringify({ env: { CLAUDE_MODS_LANG: 'es' } }, null, 2));
+
     const res = installClaudeMods(tmpClaudeDir, { sourceDir: tmpSourceDir });
     assert.strictEqual(res.success, true);
+    assert.strictEqual(res.version, '0.9.4');
+    assert.strictEqual(res.settingsUpdated, true);
     assert.ok(res.installedMods.includes('hooks-viewer'));
     assert.ok(res.installedMods.includes('cleanroom-guard'));
 
-    // Check physical presence in destination
+    // Check physical presence and stale cleanup in destination
     assert.ok(fs.existsSync(path.join(tmpClaudeDir, 'mods', 'hooks-viewer', 'package.json')));
+    assert.ok(!fs.existsSync(path.join(tmpClaudeDir, 'mods', 'hooks-viewer', 'obsolete.txt')));
     assert.ok(fs.existsSync(path.join(tmpClaudeDir, 'mods', 'cleanroom-guard', 'package.json')));
+
+    // Check settings.json CLAUDE_CODE_PLUGIN_DIRS
+    const settingsAfterInstall = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    assert.strictEqual(settingsAfterInstall.env.CLAUDE_MODS_LANG, 'es');
+    const pluginDirs = settingsAfterInstall.env.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter);
+    assert.ok(pluginDirs.includes(path.join(tmpClaudeDir, 'mods', 'hooks-viewer')));
+    assert.ok(pluginDirs.includes(path.join(tmpClaudeDir, 'mods', 'cleanroom-guard')));
 
     // Check receipt
     const receipt = loadReceipt(tmpClaudeDir);
     assert.ok(receipt.installedExtensions['claude-mods']);
+    assert.strictEqual(receipt.installedExtensions['claude-mods'].version, '0.9.4');
     assert.deepStrictEqual(receipt.installedExtensions['claude-mods'].mods.sort(), ['cleanroom-guard', 'hooks-viewer']);
 
     // Test removal
     const removeRes = removeClaudeMods(tmpClaudeDir);
     assert.strictEqual(removeRes.success, true);
+    assert.strictEqual(removeRes.settingsUpdated, true);
     assert.ok(!fs.existsSync(path.join(tmpClaudeDir, 'mods', 'hooks-viewer')));
     assert.ok(!fs.existsSync(path.join(tmpClaudeDir, 'mods', 'cleanroom-guard')));
 
+    const settingsAfterRemove = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    assert.strictEqual(settingsAfterRemove.env.CLAUDE_MODS_LANG, 'es');
+    assert.strictEqual(settingsAfterRemove.env.CLAUDE_CODE_PLUGIN_DIRS, undefined);
+
     const updatedReceipt = loadReceipt(tmpClaudeDir);
     assert.strictEqual(updatedReceipt.installedExtensions['claude-mods'], undefined);
+
+    fs.rmSync(tmpClaudeDir, { recursive: true, force: true });
+    fs.rmSync(tmpSourceDir, { recursive: true, force: true });
+  });
+
+  test('installClaudeMods and removeClaudeMods preserve developer CLAUDE_CODE_PLUGIN_DIRS pointing to custom repo', () => {
+    const tmpClaudeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-claude-dev-ext-test-'));
+    const tmpSourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ami-claude-mods-dev-src-'));
+    const sourceModsDir = path.join(tmpSourceDir, 'mods');
+    fs.mkdirSync(path.join(sourceModsDir, 'hooks-viewer'), { recursive: true });
+    fs.writeFileSync(path.join(sourceModsDir, 'hooks-viewer', 'package.json'), JSON.stringify({ name: 'hooks-viewer' }));
+    fs.mkdirSync(path.join(sourceModsDir, 'quota-pace'), { recursive: true });
+    fs.writeFileSync(path.join(sourceModsDir, 'quota-pace', 'package.json'), JSON.stringify({ name: 'quota-pace' }));
+
+    const devHooksViewer = path.join(tmpSourceDir, 'mods', 'hooks-viewer');
+    const settingsPath = path.join(tmpClaudeDir, 'settings.json');
+    fs.writeFileSync(settingsPath, JSON.stringify({
+      env: { CLAUDE_CODE_PLUGIN_DIRS: devHooksViewer }
+    }, null, 2));
+
+    installClaudeMods(tmpClaudeDir, { sourceDir: tmpSourceDir });
+    const afterInstall = JSON.parse(fs.readFileSync(settingsPath, 'utf8')).env.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter);
+    assert.ok(afterInstall.includes(devHooksViewer), 'should preserve dev repo path');
+    assert.ok(!afterInstall.includes(path.join(tmpClaudeDir, 'mods', 'hooks-viewer')), 'should not duplicate hooks-viewer');
+    assert.ok(afterInstall.includes(path.join(tmpClaudeDir, 'mods', 'quota-pace')), 'should add missing mod');
+
+    removeClaudeMods(tmpClaudeDir);
+    const afterRemove = JSON.parse(fs.readFileSync(settingsPath, 'utf8')).env.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter);
+    assert.deepStrictEqual(afterRemove, [devHooksViewer]);
 
     fs.rmSync(tmpClaudeDir, { recursive: true, force: true });
     fs.rmSync(tmpSourceDir, { recursive: true, force: true });
