@@ -36,18 +36,14 @@ test('Cross-Platform Capability Translator Unit Tests', async (t) => {
     ]);
   });
 
-  await t.test('translateTools for Antigravity translates tokens into snake_case Antigravity tools (legacy + AGY 2.0+)', () => {
+  await t.test('translateTools for Antigravity translates tokens into canonical snake_case Antigravity tools', () => {
     const input = 'Write, Edit, Bash, Read, Grep, Agent';
     const translated = translateTools(input, 'antigravity');
     assert.deepStrictEqual(translated, [
-      'write_to_file',
       'write_file',
-      'replace_file_content',
-      'multi_replace_file_content',
       'edit_file',
       'run_command',
       'manage_task',
-      'view_file',
       'read_file',
       'grep_search',
       'invoke_subagent',
@@ -73,7 +69,7 @@ test('Cross-Platform Capability Translator Unit Tests', async (t) => {
     assert.deepStrictEqual(forClaude, ['Write', 'Edit']);
 
     const forAntigravity = translateTools(input, 'antigravity');
-    assert.deepStrictEqual(forAntigravity, ['write_to_file', 'write_file', 'replace_file_content', 'multi_replace_file_content', 'edit_file']);
+    assert.deepStrictEqual(forAntigravity, ['write_file', 'edit_file']);
   });
 
   await t.test('hasWriteCapabilities accurately detects write abilities across platforms and YAML blocks', () => {
@@ -144,7 +140,7 @@ test('Cross-Platform Capability Translator Unit Tests', async (t) => {
     ].join('\r\n');
 
     const result = translateFrontmatter(markdown, 'antigravity', { kind: 'agent' });
-    assert.ok(result.includes('tools: [write_to_file, write_file, replace_file_content, multi_replace_file_content, edit_file, run_command, manage_task, view_file, read_file]'));
+    assert.ok(result.includes('tools: [write_file, edit_file, run_command, manage_task, read_file]'));
     assert.ok(!result.includes('Skill'));
     assert.ok(result.includes('model: inherit'));
     assert.ok(result.includes('\r\n')); // Preserves CRLF
@@ -164,7 +160,7 @@ test('Cross-Platform Capability Translator Unit Tests', async (t) => {
     ].join('\n');
 
     const result = translateFrontmatter(markdown, 'antigravity');
-    assert.ok(result.includes('tools: [write_to_file, write_file, replace_file_content, multi_replace_file_content, edit_file, view_file, read_file]'));
+    assert.ok(result.includes('tools: [write_file, edit_file, read_file]'));
     assert.ok(result.includes('name: ami-yaml-list-agent'));
   });
 });

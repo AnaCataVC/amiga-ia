@@ -2,17 +2,17 @@ const TOOL_CAPABILITY_MAP = {
   // Read capabilities
   Read: {
     claude: ['Read'],
-    antigravity: ['view_file', 'read_file'],
+    antigravity: ['read_file'],
     codex: ['Read']
   },
   view_file: {
     claude: ['Read'],
-    antigravity: ['view_file', 'read_file'],
+    antigravity: ['read_file'],
     codex: ['Read']
   },
   read_file: {
     claude: ['Read'],
-    antigravity: ['view_file', 'read_file'],
+    antigravity: ['read_file'],
     codex: ['Read']
   },
 
@@ -48,39 +48,39 @@ const TOOL_CAPABILITY_MAP = {
   // File creation (Write)
   Write: {
     claude: ['Write'],
-    antigravity: ['write_to_file', 'write_file'],
+    antigravity: ['write_file'],
     codex: ['Write']
   },
   write_to_file: {
     claude: ['Write'],
-    antigravity: ['write_to_file', 'write_file'],
+    antigravity: ['write_file'],
     codex: ['Write']
   },
   write_file: {
     claude: ['Write'],
-    antigravity: ['write_to_file', 'write_file'],
+    antigravity: ['write_file'],
     codex: ['Write']
   },
 
   // File modification (Edit)
   Edit: {
     claude: ['Edit'],
-    antigravity: ['replace_file_content', 'multi_replace_file_content', 'edit_file'],
+    antigravity: ['edit_file'],
     codex: ['Edit']
   },
   replace_file_content: {
     claude: ['Edit'],
-    antigravity: ['replace_file_content', 'edit_file'],
+    antigravity: ['edit_file'],
     codex: ['Edit']
   },
   multi_replace_file_content: {
     claude: ['Edit'],
-    antigravity: ['multi_replace_file_content', 'edit_file'],
+    antigravity: ['edit_file'],
     codex: ['Edit']
   },
   edit_file: {
     claude: ['Edit'],
-    antigravity: ['replace_file_content', 'multi_replace_file_content', 'edit_file'],
+    antigravity: ['edit_file'],
     codex: ['Edit']
   },
 
