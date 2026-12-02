@@ -1,6 +1,6 @@
 ---
 name: ami-orchestrate-cleanroom
-description: Orchestrate double-blind Cleanroom TDD for well-specified features and critical modules. Clarifies edge cases, freezes a formal interface contract, dispatches isolated builder and black-box tester subagents, and arbitrates failures.
+description: Use for well-specified features or critical modules whose interface and error paths can be fully specified upfront — freezes a contract, dispatches isolated builder and black-box tester subagents, and arbitrates failures. NOT for exploratory design (use ami-plan-feature) or adding tests to existing code (use ami-create-tests).
 allowed-tools: Bash, Read, Grep, Glob, Agent, Write, Edit
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ami-optimize-sql
-description: Write, translate, and optimize high-performance SQL queries across major database engines. Diagnoses execution anti-patterns, recommends indexing strategies, and refactors complex joins into clean CTEs.
+description: Use for a single SQL task — writing a query, translating it between engines, or tuning it — diagnosing anti-patterns, recommending indexes, and refactoring joins into CTEs. NOT for dataset profiling, multi-step analysis, or deep or multi-schema optimization (delegate to the ami-data-scientist agent).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

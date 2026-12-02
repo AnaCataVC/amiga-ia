@@ -1,6 +1,6 @@
 ---
 name: ami-discover-ai-agents
-description: Discovers high-ROI opportunities for project-specific skills and autonomous subagents, scaffolds native configurations for Antigravity, Claude Code, and Codex.
+description: Use when looking for recurring project work worth turning into project-specific skills or subagents — ranks high-ROI opportunities and scaffolds native configurations for Antigravity, Claude Code, and Codex. NOT for CI or script automation (use ami-discover-automations).
 allowed-tools: Bash, Read, Grep, Glob, Write, Edit
 ---
 

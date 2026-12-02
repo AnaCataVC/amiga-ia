@@ -1,6 +1,6 @@
 ---
 name: ami-manage-docs
-description: Comprehensive documentation and knowledge manager. Architects new documentation, synchronizes wikis with code diffs, extracts session learnings and ADRs, and audits knowledge bases to prune obsolete notes.
+description: Use when creating, synchronizing, or pruning project documentation — architects new docs, syncs docs and wikis with code diffs, harvests session learnings and ADRs, and audits knowledge bases for obsolete notes, fanning out per module on workspace-wide passes.
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 
@@ -21,6 +21,8 @@ Analyze the repository state and user request to determine the required operatio
   - *Trigger:* Request to audit/clean documentation, accumulated stale notes in `docs/learning/` or `docs/external-references/`, or periodic maintenance. -> Proceed to **Section C**.
 - **Mode D: Knowledge & ADR Harvesting (Session Learnings Extraction)**
   - *Trigger:* Post-feature, post-debugging, or pre-push capture of enduring architectural decisions, lessons, patterns, and gotchas from recent changes. -> Proceed to **Section D**.
+
+**Scope boundary:** Before any mode, read `CLAUDE.md` / `AGENTS.md` and honor any declared boundary between in-repository documentation (`README.md`, `docs/`, runbooks) and external knowledge bases, wikis, or issue trackers, so a repository pass stays within its scope.
 
 ---
 
@@ -114,7 +116,7 @@ The following standards apply across all modes (Architecture, Synchronization, L
 
 ## Fan-out for Large Jobs
 
-Below about three documents, write them in this context. Above that, or across several modules, split the work by component (e.g., API reference, tutorial, package READMEs) and hand each to a parallel subagent carrying this SKILL.md. The approval gates still apply: present all drafts together before anything is written.
+Below about three documents, write them in this context. Above that, or across several modules, split the work by component (e.g., API reference, tutorial, package READMEs) and hand each to a parallel subagent carrying this SKILL.md (where subagents are unavailable, process the components sequentially). The approval gates still apply: present all drafts together before anything is written, and a subagent that reaches a gate returns its draft instead of writing.
 
 ---
 **Language Rule:** Although your code and commits MUST be in English, you MUST communicate and interact in the chat using the same language the user is speaking (e.g., Spanish, French, etc.).

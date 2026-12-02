@@ -1,6 +1,6 @@
 ---
 name: ami-prototype-ui
-description: Scaffolds self-contained, interactive HTML5 and Tailwind CSS UI mockups, screen prototypes, and living visual documentation for rapid feature validation.
+description: Use when a screen or flow needs a clickable visual mockup for validation — scaffolds self-contained HTML5 and Tailwind CSS prototypes and living visual specs. NOT for defining journeys and states (use ami-design-ux) or checking existing UI code against a design system (use ami-audit-ui-consistency).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 
@@ -40,24 +40,21 @@ Choose the delivery surface according to the target environment and user request
 
 ### 3. Component Hierarchy and Interaction Fidelity
 
-Build realistic, polished components following design system discipline:
+Build realistic, polished components that pass the UI consistency checklist in `skills/ami-audit-ui-consistency/SKILL.md` (button hierarchy, interactive states, icon family, tokens):
 
-1. **Button & Control Hierarchy:**
-   - **Primary Action:** At most one prominent primary CTA per view (e.g., `bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-blue-500`).
-   - **Secondary & Ghost Actions:** Use clean outline (`border border-slate-300 text-slate-700 hover:bg-slate-50`) or ghost styling (`text-slate-600 hover:text-slate-900 hover:bg-slate-100`).
-   - **Destructive Actions:** Use distinct warning/red tones (`bg-red-600 hover:bg-red-700 text-white`).
-2. **Interactive States:**
-   - Ensure all clickable controls implement visible `hover`, `active`, `focus-visible` (keyboard focus rings), and `disabled` states.
-3. **Lightweight Interactive Behavior & UX State Switcher (Vanilla JS):**
+1. **Tailwind Button Recipes (when no project tokens exist):**
+   - **Primary:** `bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-blue-500`.
+   - **Secondary & Ghost:** outline (`border border-slate-300 text-slate-700 hover:bg-slate-50`) or ghost (`text-slate-600 hover:text-slate-900 hover:bg-slate-100`).
+   - **Destructive:** `bg-red-600 hover:bg-red-700 text-white`.
+2. **Lightweight Interactive Behavior & UX State Switcher (Vanilla JS):**
    - Embed minimal inline vanilla JavaScript to handle interactive state transitions:
      - UX state switcher pill bar to toggle visibility classes (`hidden`/`block`) between Ideal, Empty, Loading, or Error states without DOM bloat.
      - Tab switching between panels.
      - Modal opening and closing with background backdrop dismissal.
      - Collapsible sidebars and dropdown menus.
      - Form input validation states and sample submission feedback.
-4. **Unified SVG Iconography:**
-   - Embed clean, modern SVG icons inline (using a consistent set like Lucide icons) with uniform `w-5 h-5` bounding boxes.
-   - Ensure all icon-only buttons include an `aria-label` attribute for accessibility.
+3. **Inline SVG Icons:**
+   - Embed icons as inline SVG (e.g., Lucide) so the file stays self-contained without an icon package.
 
 ### 4. File Persistence & Delivery
 

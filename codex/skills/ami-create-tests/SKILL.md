@@ -1,6 +1,6 @@
 ---
 name: ami-create-tests
-description: Must be triggered when new functionality is added and no existing tests cover the changes. Automatically generates tests for modified code.
+description: Use when new or modified code has no tests covering it — assesses coverage of the changed files and writes the missing tests in the project's framework after user approval. NOT for deciding which modules need Cleanroom TDD (part of ami-plan-feature) or contract-first double-blind TDD (use ami-orchestrate-cleanroom).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

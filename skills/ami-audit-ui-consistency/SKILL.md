@@ -1,6 +1,6 @@
 ---
 name: ami-audit-ui-consistency
-description: Audits UI code and assets across web, desktop, and mobile platforms for design system token compliance, button hierarchy, interactive states, and zero icon duplication or semantic collisions.
+description: Use when reviewing existing or modified UI code on web, desktop, or mobile for design-token compliance, button hierarchy, interactive states, and icon duplication or semantic collisions. NOT for designing new UX (use ami-design-ux) or building mockups (use ami-prototype-ui).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 
@@ -48,8 +48,9 @@ Inspect buttons, inputs, and interactive controls for structural discipline:
    - **Single Primary Action Rule:** In any single screen, modal, dialog, or form context, there must be at most **one** prominent `Primary` or `Accent` call-to-action button. Secondary actions must use `Secondary`, `Outline`, or `Ghost` variants.
    - **Destructive Actions:** Deletion or irreversible actions must use designated `Danger` or `Destructive` visual styling.
 2. **Interactive States Completeness:**
-   - Verify that buttons and interactive controls declare all three standard interaction states:
+   - Verify that buttons and interactive controls declare all standard interaction states:
      - **Hover / PointerOver:** Subtle visual feedback when hovered.
+     - **Active / Pressed:** Visible feedback while the control is being activated.
      - **Focus-Visible:** Accessible keyboard focus ring or boundary highlight for accessibility navigation.
      - **Disabled:** Dimmed opacity and disabled pointer events when inactive (`disabled`, `IsEnabled="False"`, `enabled = false`).
 
@@ -60,6 +61,7 @@ Inspect icon usages, icon libraries, and visual assets:
 1. **Single Icon Family Lock:**
    - Verify that the project uses a single established icon library (e.g., Lucide, Heroicons, Segoe Fluent Icons, or Material Symbols).
    - Flag as a defect the introduction of a secondary icon library when an established family already exists in dependencies.
+   - Verify that icons share a uniform bounding box per context (e.g., `w-5 h-5`) so mixed sizes do not break alignment.
 2. **Zero Duplicate Glyphs (Semantic Invariance):**
    - Ensure that the same conceptual action or entity uses the identical glyph throughout the application (e.g., do not mix an outlined trash can in one view with a filled trash can in another).
 3. **Semantic Collision Prevention:**

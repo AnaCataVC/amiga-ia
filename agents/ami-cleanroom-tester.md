@@ -1,6 +1,6 @@
 ---
 name: ami-cleanroom-tester
-description: Independent black-box QA and test engineer for Cleanroom TDD workflows. Generates comprehensive test suites solely from interface contracts and acceptance criteria, with zero access to production implementation.
+description: Dispatched by the Cleanroom arbiter to write black-box test suites solely from the frozen contract and acceptance criteria, with zero access to the production implementation.
 allowed-tools: Bash, Read, Grep, Glob, Write, Edit
 model: sonnet
 ---

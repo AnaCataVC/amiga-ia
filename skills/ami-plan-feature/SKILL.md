@@ -1,6 +1,6 @@
 ---
 name: ami-plan-feature
-description: Interactive feature planning and architecture workflow. Clarifies ambiguities, proposes technical trade-offs, researches codebase and external context, drafts implementation plans, and orchestrates execution.
+description: Use when the user brings a raw feature idea for an existing codebase — clarifies ambiguities, compares approaches, researches context, and drafts an implementation plan before coding. NOT for a new project (use ami-architect-project) or attacking a drafted proposal (use ami-stress-test-idea).
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Agent, Write, Edit
 ---
 
@@ -24,22 +24,17 @@ When invoked to plan a feature, you MUST follow this sequence:
   - Proactively identify whether the feature touches mission-critical domains: financial calculations, authentication/authorization tokens, cryptographic routines, strict state machines, or data parsers with high failure severity.
   - If detected, proactively suggest executing the core domain logic via Double-Blind Cleanroom TDD (`skills/ami-orchestrate-cleanroom/SKILL.md`) to guarantee formal contract enforcement and eliminate test confirmation bias, contrasting it with standard sequential development.
 - **Interactive UX Design & UI Wireframing (When Feature Touches User Interfaces):**
-  - If the feature introduces new screens, forms, dashboards, or major UI refactors, proactively establish the UX contract (read `skills/ami-design-ux/SKILL.md` to define user journeys, microcopy, and the 5-state matrix under `docs/ux/<feature-slug>.md`), then offer or dispatch `ami-ui-builder` (or read `skills/ami-prototype-ui/SKILL.md`) to generate a standalone interactive HTML5 mockup under `docs/mockups/<feature-slug>.html`.
+  - If the feature introduces new screens, forms, dashboards, or major UI refactors, proactively establish the UX contract (read `skills/ami-design-ux/SKILL.md` to define user journeys, microcopy, and the 5-state matrix under `docs/ux/<feature-slug>.md`), then offer or dispatch `ami-ui-builder` (or read `skills/ami-prototype-ui/SKILL.md`) to generate a standalone interactive HTML5 mockup under `docs/mockups/<feature-slug>.html`. These UI capabilities belong to an optional pack: if they are not installed, define the screen states and microcopy inline in the plan and skip the mockup.
   - Present the clickable local link to the user for visual validation before freezing specifications.
 - **Triviality Exception:** If the feature is truly trivial (e.g., a simple one-line fix, minor CSS tweak, or self-contained configuration change with zero architectural choices), briefly outline your planned approach to confirm consensus and minimize friction.
 
 ### 2. External Context & Mandatory Technology Investigation (Deduplicated)
-- **HARD RESEARCH & PERSISTENCE PRECONDITION:**
-  Whenever a feature requires third-party packages, new APIs, integration patterns, or when the technology/library choice is open or unconstrained, live web research is **MANDATORY** (do NOT rely on pre-trained memory).
-  1. **Deduplication Check:** Check if relevant, up-to-date research already exists in `docs/external-references/<topic-slug>.md` or in the active session context. If complete and recent, reuse it instead of running duplicate searches.
-  2. **Execute Research (if missing or outdated):** Read and follow `skills/ami-research-context/SKILL.md`. Use live web search tools to benchmark candidate libraries, verify current API versions, and check ecosystem maintenance.
-  3. **Physical Persistence:** You MUST physically write and persist the synthesized research to long-term memory under `docs/external-references/<topic-slug>.md`.
-  4. **Report to User:** Share the relative markdown link to the saved document and the key technical insights in the chat. You are strictly forbidden from creating `implementation_plan.md` during plan generation (in step 5) without first persisting the research.
+- **Research Gate:** Whenever the feature requires third-party packages, new APIs, or integration patterns, or the technology choice is open, apply `ami-research-context` (view `skills/ami-research-context/SKILL.md`) before deciding instead of relying on pre-trained memory; do not create `implementation_plan.md` (step 6) until that research is persisted.
 
 ### 3. Internal Codebase & Repository Memory Mapping (Single-Point Ingestion)
 - **Ingest Repository Memory:** If not already loaded in the active session, scan existing architectural decisions and learnings (`docs/adr/`, `docs/learning/`, `docs/architecture/`) using fast search tools. Ingest relevant constraints to ensure the feature adheres to established invariants. Do NOT re-read these documents repeatedly across later steps in the same session.
 - **Map Codebase:** Investigate the repository to locate affected components. Use code search and directory inspection tools (or spawn a research subagent) to find existing models, controllers, UI components, and utilities that the feature will touch or depend on.
-- **Design Token & Asset Discovery (When UI is Involved):** When the feature affects user interfaces, map existing design tokens (Tailwind config, CSS variables, or XAML/Compose resource dictionaries), the single established icon family, and primitive button/input components to enforce visual continuity.
+- **Design Token & Asset Discovery (When UI is Involved):** Map the existing design tokens, icon family, and primitive components that the UI contract in step 6 will reference.
 
 ### 4. Interactive Alternatives Validation (Post-Investigation)
 - Synthesize findings from live research and codebase mapping against the user's initial feedback.
@@ -49,7 +44,7 @@ When invoked to plan a feature, you MUST follow this sequence:
 ### 5. Expert Council & Adversarial Stress-Test (Context-Injected Debate)
 - Before creating a definitive plan, evaluate the complexity: Does this feature introduce a major dependency, significantly change the database schema, or fundamentally alter the architecture?
 - If an existing ADR in `docs/adr/` already resolved this architectural question, adhere to the ADR and skip redundant debate.
-- If the feature introduces critical architectural risks or complex state, perform an adversarial stress-test (view `skills/ami-stress-test-idea/SKILL.md`) or invoke `ami-expert-council` with a mandatory Red Team Auditor role. **Inject the synthesized research, codebase map, and ADR constraints directly into the prompt** so the subagents debate immediately without repeating independent file scans or web searches.
+- If the feature introduces critical architectural risks or complex state, perform an adversarial stress-test (view `skills/ami-stress-test-idea/SKILL.md`) or, when the choice is between competing options, invoke `ami-expert-council` (its single-pass evaluation always includes an adversarial red-team vector). **Inject the synthesized research, codebase map, and ADR constraints directly into the prompt** so the council evaluates immediately without repeating independent file scans or web searches.
 - If the feature is routine or low-risk, skip the expert council and proceed directly to drafting the plan.
 
 ### 6. Draft Implementation Plan
@@ -63,7 +58,7 @@ When invoked to plan a feature, you MUST follow this sequence:
   - **Goal Description**: What the feature does.
   - **User Clarifications & Decisions**: Summary of questions resolved and suggestions adopted during the interactive consultation.
   - **Execution Methodology Partition**: Explicitly partition modules into standard implementation vs. Double-Blind Cleanroom TDD (`skills/ami-orchestrate-cleanroom/SKILL.md`) for high-reliability, security, or pure domain contracts. For cleanroom components, designate target contract path (`docs/contracts/<feature-slug>.contract.md`).
-  - **UI & Design System Contract (When UI is Involved):** Mapped tokens to use (zero raw hex), button hierarchy (max 1 primary CTA), selected icon set, and standard interaction states (`hover`, `focus-visible`, `disabled`).
+  - **UI & Design System Contract (When UI is Involved):** Mapped design tokens only (no raw hex), at most one primary CTA per view, one icon family, and `hover`/`focus-visible`/`disabled` states; full checklist in `ami-audit-ui-consistency` when installed.
   - **Open Questions**: Any remaining edge-case ambiguity to resolve with the user.
   - **Proposed Changes**: Files to create, modify, or delete, grouped logically (e.g., Database, Backend, Frontend).
   - **Verification**: How to test the feature once built.

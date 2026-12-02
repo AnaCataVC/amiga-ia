@@ -1,6 +1,6 @@
 ---
 name: ami-research-context
-description: Investigates external context, forces the AI to search for up-to-date documentation, and saves findings to external-references to prevent context loss.
+description: Use before relying on memory for fast-moving libraries, platforms, or APIs — searches up-to-date official documentation and saves findings to external-references to prevent context loss.
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Write
 ---
 
@@ -18,6 +18,7 @@ When this skill is invoked, you must act as a dedicated technical researcher. Yo
 
 2. **Research via Tools:**
    - Actively use your web search or URL reading tools to fetch live documentation.
+   - When the question is a choice between libraries or stacks, benchmark the candidates, verify their current stable versions, and check their maintenance status.
    - **CRITICAL FALLBACK:** If you encounter permission errors, CAPTCHAs, or cannot access a specific URL, you MUST notify the user immediately. Ask them to take screenshots of the page or paste the raw content directly into the chat. Do NOT guess or hallucinate the content if the URL fails.
    - Check if the documentation is outdated. If yes, you MUST search for the newer documentation and repeat the reading process. Do not stop until you find the correct and up-to-date documentation.
    - Check if the documentation is too generic or high-level. If yes, you MUST ask the user for more specific details or keywords to refine the search.
@@ -38,7 +39,7 @@ When this skill is invoked, you must act as a dedicated technical researcher. Yo
      > **Created:** YYYY-MM-DD
      > **Last Updated:** YYYY-MM-DD
      ```
-   - Organize the rest of the document with clear headings, code blocks, and direct links to the source URLs.
+   - Organize the rest of the document with clear headings, code blocks, the criteria evaluated (when comparing options), and direct links to the source URLs.
 
 6. **Report:**
    - Output the full path of the saved file to the user.

@@ -1,6 +1,6 @@
 ---
 name: ami-change-validator
-description: Read-only change and PR readiness validator. Runs repo-native quality, dependency, and test gates, and in pr mode checks size, conflicts, docs drift, and drafts a verified PR description. Never edits files, commits, or reviews code.
+description: Use before committing or opening a PR to run read-only readiness gates — repo-native quality, dependency, and test checks, and in pr mode size, conflicts, docs drift, and a verified PR description. Never edits files, commits, or reviews code.
 allowed-tools: Bash, Read, Grep, Glob, Skill
 model: sonnet
 ---

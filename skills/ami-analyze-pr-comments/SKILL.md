@@ -1,6 +1,6 @@
 ---
 name: ami-analyze-pr-comments
-description: Analyzes code review comments left by other developers on an active Pull Request, extracting pending tasks, verifying fixes, and drafting concise, evidence-backed threaded replies.
+description: Use when a PR has review comments from other developers to process — extracts pending tasks, verifies whether fixes landed, and drafts concise evidence-backed threaded replies. NOT for reviewing the diff itself (use ami-review-self-pr or ami-review-peer-pr).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ami-stress-test-idea
-description: Conducts an adversarial stress-test and premortem analysis on technical proposals, architectures, or features before implementation. Exposes SPOFs, race conditions, cost explosions, and edge-case failure modes.
+description: Use when a technical proposal or architecture already exists and must be attacked before implementation — adversarial premortem exposing SPOFs, race conditions, cost explosions, and edge-case failures. NOT for drafting the plan (use ami-plan-feature) or picking between options (use the ami-expert-council agent).
 allowed-tools: Bash, Read, Grep, Glob, WebSearch, WebFetch, Write
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ami-analyze-dependencies
-description: Analyzes the project's libraries and dependencies. It checks for unused dependencies, outdated versions, security vulnerabilities, and generates a structured report of the project's dependency health.
+description: Use when auditing a project's dependency health — unused, phantom, outdated, overlapping, or vulnerable packages — and producing a structured report. NOT for source-code debt (use ami-scan-tech-debt).
 allowed-tools: Bash, Read, Grep, Glob, Agent, Write
 ---
 
@@ -22,7 +22,7 @@ When invoked, act as a **Dependency Health Analyst**.
 - **Outdated Dependencies:** Check which dependencies are severely outdated and should be updated.
 - **Unused Dependencies:** Identify dependencies that are declared in manifests but never imported, referenced, or invoked by build/runtime scripts.
 - **Undeclared Dependencies (Phantom):** Detect libraries imported directly in source code that rely on transitive resolution rather than explicit declaration in the package manifest.
-- **Security Vulnerabilities:** Detect packages with known CVEs or security advisories using native ecosystem audit tools.
+- **Security Vulnerabilities:** Detect packages with known CVEs or security advisories using native ecosystem audit tools. If the organization exposes a central security-scan source for the repository (e.g., an MCP tool returning library findings for the main branch), query it first and reconcile its findings with the native audit output.
 - **Duplication/Overlap:** Flag multiple libraries solving the same problem (e.g., overlapping HTTP clients, date libraries, or utility toolkits redundant with standard library features).
 
 ### 3. Execution of Automated Tools

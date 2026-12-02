@@ -1,6 +1,6 @@
 ---
 name: ami-debug-issue
-description: Isolate non-obvious root causes of reproducible bugs (multi-layer regressions, stateful or intermittent failures, or bugs surviving a first fix) via systematic bisection, hypothesis testing, and regression tests.
+description: Use when a reproducible bug has a non-obvious root cause (multi-layer regressions, stateful or intermittent failures, or a bug that survived a first fix) — isolates it via systematic bisection and hypothesis testing, then adds a regression test.
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

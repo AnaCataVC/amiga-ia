@@ -1,6 +1,6 @@
 ---
 name: ami-cleanroom-builder
-description: Feature implementer for Cleanroom TDD workflows. Implements production code strictly from formal interface and behavioral contracts without seeing or overfitting to test code.
+description: Dispatched by the Cleanroom arbiter to implement production code strictly from a frozen interface and behavioral contract, without seeing or overfitting to test code.
 allowed-tools: Bash, Read, Grep, Write, Edit
 model: sonnet
 ---
@@ -33,8 +33,7 @@ In Cleanroom Software Engineering, you work in isolation from the test generator
 
 4. **UI & Design System Contract Implementation (When UI Components Are Contracted):**
    - **Design Token Discovery:** Before implementing UI components, inspect the repository's existing theme configuration (e.g., Tailwind config, XAML ResourceDictionaries, theme data) to reuse declared tokens.
-   - **Zero Raw Hex Colors:** Prohibited from writing hardcoded hexadecimal or RGB color values in component styles outside theme definitions.
-   - **Single Icon Family & State Completeness:** Strictly adhere to the project's single established icon library, and guarantee standard interactive states (`hover`, `focus-visible`, `disabled`) on all interactive controls.
+   - **Consistency Rules:** Use declared tokens instead of raw hex/RGB colors outside theme files, at most one primary CTA per view, `hover`/`active`/`focus-visible`/`disabled` states on interactive controls, a single icon family with no duplicate or colliding glyphs, and accessible labels on icon-only buttons; full checklist in `ami-audit-ui-consistency` when installed (it ships in an optional pack).
 
 5. **Arbitration & Defect Remediation:**
    - When notified by the Orchestrator/Arbiter of a failed test assertion:

@@ -1,6 +1,6 @@
 ---
 name: ami-prepare-release
-description: Prepares GitHub releases by calculating the next semantic version tag and generating bilingual release notes (English and Spanish) from git commit history in a single unified workflow.
+description: Use when preparing a GitHub release — calculates the next semantic version tag and drafts bilingual (English and Spanish) release notes from git commit history. For the full publish lifecycle, delegate to the ami-release-manager agent.
 allowed-tools: Bash, Read, Write
 ---
 
@@ -26,29 +26,24 @@ Act as a Version Control Manager and Technical Release Author. Your job is to an
   - Locate the latest tag reachable from `HEAD` using `git describe --tags --abbrev=0`.
   - Also inspect all local tags sorted by version using `git tag -l --sort=-version:refname`.
   - Determine the true baseline tag by selecting the highest SemVer tag found across `git describe`, `git tag -l`, and `gh release list --limit 5`. If no tags exist, use `v0.0.0` as the baseline.
-- **Scan Versioning Policies:** Scan repository documentation for versioning policies (e.g., `VERSIONING.md`, `CONTRIBUTING.md`, or `README.md`). If a non-standard tagging convention (such as package prefixes or date-based QA tags) is specified, adhere to it.
+- **Tagging Convention Discovery (Do Not Force `vX.Y.Z`):** Scan repository documentation for versioning policies (e.g., `VERSIONING.md`, `docs/versioning.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, or `README.md`) and recent tags by creation date (`git tag --list --sort=-creatordate`). Follow the repository's actual convention, whether date-based/candidate tags (e.g., `RC-YYYYMMDD-<slug>`, `QA-YYYYMMDD-NN`), package prefixes, un-prefixed SemVer (`1.2.3`), or `v`-prefixed SemVer (`vX.Y.Z` / `vX.Y.Z-rc.N`).
 - **Current Tag Verification:** Compare the commit hash of the baseline tag (`git rev-list -n 1 <last-tag>`) with `HEAD` (`git rev-parse HEAD`). If identical, the current commit is already tagged; recommend reusing the existing tag.
 
 ### 2. Extract & Inspect Unreleased Commits
 - Run `git log <last-tag>..HEAD --oneline` (or `--pretty=format:"%s"` for raw titles).
 - **No Changes Check:** If the commit list is empty, report that no new unreleased commits exist and stop.
-- **Product Scope & Release Necessity Check (Release Gate):**
-  - Run `git diff <last-tag>..HEAD --name-only` to inspect modified files alongside commit titles.
-  - If all unreleased commits consist exclusively of non-product changes—such as pure documentation updates (`docs:`, markdown files, ADRs), internal automated tests or benchmarks (`test:`), CI/CD maintenance (`ci:`), or internal developer chores (`chore:`) that do not alter the distributed product/library source code:
-    - **Halt and reject release preparation.** Inform the user that no release is warranted because no core product functionality was modified. Do not compute a new SemVer tag or generate release notes.
+- **Release Necessity Gate:** Inspect `git log <last-tag>..HEAD --oneline` and `git diff <last-tag>..HEAD --name-only`. Proceed only if they include shipped features, runtime or user-facing fixes, breaking changes, or meaningful performance/stability refactors in distributable product code. Docs-only, ADR, CI, or internal housekeeping changes are not a release: stop without computing a tag or drafting notes. The full audit is Step 2 of the `ami-release-manager` agent.
 
 ### 3. Calculate Semantic Version Tag (SemVer)
 Analyze commit messages against Conventional Commits:
 - **Major Bump (x.0.0):** If any commit contains `!` (e.g., `feat!:`) or `BREAKING CHANGE:` modifying public API contracts.
 - **Minor Bump (0.x.0):** If commits introduce new user-facing features or product capabilities (`feat:`).
 - **Patch Bump (0.0.x):** If commits consist of bug fixes (`fix:`), runtime performance improvements (`perf:`), or internal refactoring (`refactor:`) touching the actual distributed product codebase.
-- **No Release (Rejection):** Commits limited strictly to documentation updates (`docs:`), internal tests (`test:`), CI/CD workflows (`ci:`), or internal developer chores (`chore:`) that do not alter the shipped product do NOT qualify for a patch bump and MUST NOT trigger a release.
+- **No Release:** Non-product-only commit sets never reach this step; see the Release Necessity Gate in Step 2.
 
 **Tag Modifiers (if requested):**
 - **QA / RC:** Append `-qa.YYYYMMDD.n` or `-rc.YYYYMMDD.n` based on the current date and daily increment.
 - **Stable:** Standard base version (e.g., `v1.3.0`).
-
-- **Build Order Advisory:** For binary distribution pipelines, source version declarations and package manifests must be updated and committed before initiating compilation or packaging installers.
 
 ### 4. Categorize & Draft Bilingual Release Notes
 - **Focus on Product Value:** Filter out internal developer chores (`chore:`, `bump version...`, `[skip ci]`), internal rule citations, and minor landing page edits. Translate technical changes into clear user-facing capability improvements.
@@ -94,16 +89,7 @@ Present the prepared release bundle clearly:
 2. **Bilingual Release Notes Draft:** English followed by Spanish.
 3. CONFIRMATION 1 - Publish release: STOP and present the target tag, the notes draft, and any manifest version changes to the user. Await explicit approval before creating the tag, publishing the release, or editing package manifests.
 
-> [!IMPORTANT]
-> **Build Order & Pre-Build Version Bump Advisory:**
-> In projects producing executable binaries or distribution packages (`.exe`, `.msi`, `.apk`, installers), version bumps in source configuration files (`*.csproj`, `app.manifest`, `constants.py`, `package.json`, `Cargo.toml`, etc.) MUST be completed and committed BEFORE initiating binary builds or packaging installers.
-> For installers (e.g. Inno Setup, WiX, NSIS), the build output path must match the installer script's source paths, otherwise a stale binary is packaged silently; check the built binary reports the new version before packaging.
-
-### 6. Post-Publish Verification
-- **Tag scope:** `git log --oneline origin/main..<TAG>` must be empty (or contain only the intended commits); unmerged stacked-PR work must not leak into the tag.
-- **Assets:** A release that ships binaries is not done until its assets are attached: `gh release view <TAG> --json assets` must list the expected files. Missing or stale assets -> propose `gh release upload <TAG> <files> --clobber`.
-- **Deployment truth:** A green pipeline is not a deployment. If the release deploys, confirm the running version from the serving system (e.g. the deployed container image, or a version/build endpoint).
-- **Cleanup:** Remove gitignored build/dist output with the toolchain's native clean (e.g. `cargo clean`, `dotnet clean`) or explicit paths, never broad globs like `*build*` or `*bin*` that can match source folders.
+Version-bump and build order, publishing, post-publish verification, and cleanup are owned by `ami-release-manager` (Steps 4-8).
 
 ---
 **Language Rule:** Although your code and commits MUST be in English, you MUST communicate and interact in the chat using the same language the user is speaking (e.g., Spanish, French, etc.).

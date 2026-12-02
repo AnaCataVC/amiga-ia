@@ -1,7 +1,7 @@
 ---
 name: ami-audit-quality
-description: Performs a deep code quality, security, data schema consistency, and structure audit on modified files using both test execution and code inspection.
-allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent
+description: Use before pushing or opening a PR to audit the modified files — runs the repo's declared lint, type-check, and test tooling, then inspects the diff for security, failure-path, data schema, and structural defects. NOT for a repo-wide debt scan (use ami-scan-tech-debt).
+allowed-tools: Bash, Read, Grep, Glob, Edit, Write
 ---
 
 # Skill: Push Quality Auditor
@@ -43,6 +43,7 @@ Inspect the code diffs (`git diff` or changed files) across core dimensions:
    - Ensure there are no exposed credentials, API keys, private tokens, or dangerous raw shell executions.
    - Guarantee exception handlers and diagnostic loggers do not log sensitive data (PII, authorization tokens).
    - Ensure no local machine absolute paths (e.g., user home directory paths) leak into committed files.
+   - If the organization exposes a central security-scan source for the repository (e.g., an MCP tool returning code, secret, library, and image findings for the main branch), query it for the touched files first and report its open findings alongside your own, so the audit matches what the security team tracks.
 
 2. **Failure Path Resilience & State Safety:**
    - **State Cleanup & Rollback:** Verify that failures mid-execution (timeouts, thrown exceptions, network drops) trigger proper cleanup to avoid corrupted state.
@@ -62,27 +63,19 @@ Inspect the code diffs (`git diff` or changed files) across core dimensions:
    - **Token Efficiency & Bloat:** Ensure prompt instructions are concise and skimmable.
 
 6. **UI & Design System Consistency (When Interface Files Are Modified):**
-   - If the diff touches UI files (`.tsx`, `.jsx`, `.xaml`, `.vue`, `.svelte`, `.html`, `.dart`), adhere to `__AMIGA_CODEX_SKILLS_DIR__/ami-audit-ui-consistency/SKILL.md`.
-   - **Zero Raw Hex in New Code:** Reject unconfigured hexadecimal or RGB colors outside theme files.
-   - **Component & Asset Hygiene:** Enforce max 1 primary CTA button per view, standard interactive states (`hover`, `focus-visible`, `disabled`), single icon family, zero duplicate glyphs for the same action, and accessible labels on icon buttons.
+   - If the diff touches UI files (`.tsx`, `.jsx`, `.xaml`, `.vue`, `.svelte`, `.html`, `.dart`), check them against the repo's design tokens and conventions: no raw hex/RGB colors outside theme files in new code, at most one primary CTA per view, `hover`/`active`/`focus-visible`/`disabled` states on interactive controls, a single icon family with no duplicate or colliding glyphs, and accessible labels on icon-only buttons; full checklist in `ami-audit-ui-consistency` when installed (it ships in an optional pack).
 
 ### 3. Adversarial Verification Gate (Fresh-Context Review)
 
-For changes touching critical domain logic, algorithms, or API boundaries, conduct or invoke an adversarial check (`ami-adversarial-verifier`):
-- Evaluate the change strictly against the stated requirement and its existing callers, ignoring self-justifications.
-- Verify boundary conditions: empty inputs, null values, concurrent executions, and caller compatibility.
-- Ensure the change does not introduce behavioral regressions in existing interfaces.
+For changes touching critical domain logic, algorithms, or API boundaries, hand the diff and the stated requirement to the `ami-adversarial-verifier` agent, which owns the boundary, caller, and regression checks, and include its confirmed defects in this verdict.
 
-### 4. Linguistic & Comment Consistency
+### 4. Comment & Convention Consistency
 
 1. **Comments & Docstrings:**
    - Ensure comments explain *why* something is done, not *what*. Avoid commenting obvious lines.
    - Actively audit docstrings for conciseness; avoid narrative bloat.
-2. **Zero Internal Planning References:**
-   - Comments and docstrings MUST NEVER reference internal phases, stages, steps, or design options (e.g., 'Phase 1', 'Stage 2', 'Etapa 3', 'Option A', 'Opción B').
-   - All code documentation must describe technical rationale, domain invariants, and contracts from a permanent domain perspective.
-3. **Language Consistency:**
-   - Source code, docstrings, and inline comments must strictly be in English.
+2. **Repository-Declared Conventions:**
+   - Enforce the conventions the repository declares in `CLAUDE.md` / `AGENTS.md` (or equivalent contributor docs) on comments, docstrings, and identifiers. Examples of such conventions: comments and docstrings written only in English, or no references to internal planning phases or design options (e.g., 'Phase 1', 'Option A').
 
 ### 5. Reporting
 

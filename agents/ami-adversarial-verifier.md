@@ -1,6 +1,6 @@
 ---
 name: ami-adversarial-verifier
-description: Fresh-context reviewer given only the diff and requirement, which tries to break the change. Returns confirmed behavioral defects, contract mismatches, or unguarded test claims, never subjective improvements.
+description: Use after a change is written to verify it in fresh context — given only the diff and requirement, tries to break it and returns confirmed behavioral defects, contract mismatches, or unguarded test claims, never subjective improvements.
 allowed-tools: Bash, Read, Grep, Glob
 model: opus
 ---

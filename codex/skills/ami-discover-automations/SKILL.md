@@ -1,6 +1,6 @@
 ---
 name: ami-discover-automations
-description: Scans repositories for existing automations (CI/CD, scripts, domain jobs) and discovers high-ROI automation opportunities from manual friction.
+description: Use when looking for manual friction worth automating — inventories existing CI/CD, scripts, and domain jobs, then ranks high-ROI automation opportunities. NOT for AI skill or subagent opportunities (use ami-discover-ai-agents).
 allowed-tools: Bash, Read, Grep, Write
 ---
 

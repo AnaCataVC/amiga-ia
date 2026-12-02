@@ -1,6 +1,6 @@
 ---
 name: ami-architect-project
-description: Interactive greenfield project architecture workflow. Gathers requirements, researches current tech stacks, proposes folder structures with user confirmation, and scaffolds initial files and documentation.
+description: Use when starting a new project from scratch or an empty repository — gathers requirements, researches current tech stacks, proposes a folder structure with user confirmation, and scaffolds initial files and docs. NOT for features in an existing codebase (use ami-plan-feature).
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Write
 ---
 
@@ -19,14 +19,11 @@ You MUST maintain constant interaction with the user. Do not make multiple major
 - Wait for the user's response before proceeding.
 - Make sure you understand the user's intent, and if not you can ask questions for clarification. If you still don't understand, propose an idea based on the most likely interpretation and ask if that's what they meant. **Never** assume you understand and proceed without confirmation.
 
-### 2. Mandatory Research, Persistence & Architectural Alternatives (Deduplicated)
-- **HARD RESEARCH & PERSISTENCE PRECONDITION:**
-  Live research and persistence are **MANDATORY** for every greenfield project. Even if the user suggests a specific technology, you MUST research its latest stable versions, conventions, and ecosystem tooling. You are strictly forbidden from relying purely on pre-trained memory.
-  1. **Deduplication Check:** Check if `docs/external-references/<stack-slug>.md` already exists and contains recent, comprehensive data. If so, ingest and extend it rather than repeating redundant web queries.
-  2. **Execute Research (if missing or outdated):** Read and follow `skills/ami-research-context/SKILL.md`. Use live web search tools to benchmark candidate libraries, verify current versions, and check maintenance status.
-  3. **Physical Persistence in Long-Term Memory:** You MUST physically create and persist the synthesized analysis to `docs/external-references/<stack-slug>.md` before discussing folder structures or scaffolding. Include `> **Created:** YYYY-MM-DD` metadata headers, criteria evaluated, and direct source links.
-  4. **Offer Clear Alternatives (No Unilateral Decisions):** Unless the stack was 100% constrained by the user, present at least two distinct, viable architectural options (e.g., lightweight/minimalist vs. scalable/enterprise) with clear pros, cons, and trade-offs. When the choice is a one-way door (database, core concurrency model, hosting lock-in), offer to run the `ami-expert-council` agent on the alternatives before the user validates.
-  5. **Report & Validate with User:** Share the markdown link to the saved file (`docs/external-references/<stack-slug>.md`), summarize key takeaways, and explicitly ask the user to validate their preferred stack. **DO NOT proceed to Step 3 (Folder Structure Design) until the research file is saved on disk and the user explicitly validates the stack.**
+### 2. Mandatory Research & Architectural Alternatives
+- **Research Precondition:**
+  1. **Research Gate:** Research is mandatory for every greenfield project, even when the user suggests a specific technology (latest stable versions, conventions, ecosystem tooling): apply `ami-research-context` (view `skills/ami-research-context/SKILL.md`) and persist to `docs/external-references/<stack-slug>.md` before discussing folder structures or scaffolding.
+  2. **Offer Clear Alternatives (No Unilateral Decisions):** Unless the stack was 100% constrained by the user, present at least two distinct, viable architectural options (e.g., lightweight/minimalist vs. scalable/enterprise) with clear pros, cons, and trade-offs. When the choice is a one-way door (database, core concurrency model, hosting lock-in), offer to run the `ami-expert-council` agent on the alternatives before the user validates.
+  3. **Validate with User:** After reporting the research, explicitly ask the user to validate their preferred stack. **DO NOT proceed to Step 3 (Folder Structure Design) until the research file is saved on disk and the user explicitly validates the stack.**
 
 ### 3. Folder Structure Design
 - Once the tech stack is approved, design a logical folder and file structure for the project.

@@ -1,6 +1,6 @@
 ---
 name: ami-build-dashboard
-description: Build high-impact interactive web dashboards and publication-quality Python data visualizations. Translates analytical datasets and KPIs into responsive visual narratives.
+description: Use when prepared datasets or KPIs need to be visualized — builds interactive web dashboards or publication-quality Python charts as clear visual narratives. NOT for computing, profiling, or querying the data first (delegate to the ami-data-scientist agent).
 allowed-tools: Bash, Read, Grep, Agent, Edit, Write
 ---
 
@@ -28,7 +28,7 @@ When invoked, act as an Executive Data Visualization Architect and Frontend BI S
 ### 3. Interactive Web & Application Dashboards
 - **Web Dashboard Architecture & UI Builder Delegation:**
   - Scaffold responsive, self-contained executive web dashboards using clean vanilla HTML5, declarative CSS design systems, and JavaScript visualization engines (Chart.js, D3, Apache ECharts) or light data app frameworks (Streamlit, Gradio, Dash).
-  - **Context Window Protection via `ami-ui-builder`:** For rich, multi-panel dashboards or high-volume HTML/Tailwind markup, dispatch `ami-ui-builder` (or apply `__AMIGA_CODEX_SKILLS_DIR__/ami-prototype-ui/SKILL.md`) to generate the interface layout, metric cards, and responsive styling in an isolated context, returning the completed standalone `.html` deliverable without exhausting conversational attention.
+  - **Context Window Protection via `ami-ui-builder`:** For rich, multi-panel dashboards or high-volume HTML/Tailwind markup, dispatch `ami-ui-builder` (or apply `__AMIGA_CODEX_SKILLS_DIR__/ami-prototype-ui/SKILL.md`) when the UI pack is installed, otherwise build the markup inline, to generate the interface layout, metric cards, and responsive styling in an isolated context, returning the completed standalone `.html` deliverable without exhausting conversational attention.
 - **Executive KPI Layouts & Components:**
   - Structure hero metric cards displaying prominent primary numbers accompanied by comparison trend indicators (e.g., "\(\uparrow 14.2\%\) vs. previous period").
   - Implement interactive dashboard controls: dynamic range filtering, multi-select category toggle switches, drill-down modals, and searchable datatables with pagination.

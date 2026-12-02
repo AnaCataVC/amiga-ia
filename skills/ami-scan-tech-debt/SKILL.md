@@ -1,6 +1,6 @@
 ---
 name: ami-scan-tech-debt
-description: Analyzes repository code for technical debt, including dead code, duplication, constants centralization, and architectural inconsistencies. Provides a classified report based on criticality, effort, and risk.
+description: Use for a repository-wide technical debt scan — dead code, duplication, scattered constants, TODO markers, and architectural inconsistencies — reported by criticality, effort, and risk. NOT for auditing a pending diff before push (use ami-audit-quality) or dependency health (use ami-analyze-dependencies).
 allowed-tools: Bash, Read, Grep, Write
 ---
 
@@ -35,7 +35,7 @@ When invoked, act as a **Tech Debt Analyst**.
 
 ### 4. Classify and Report Findings
 - If no technical debt is found during your audit, you MUST simply output **"NO TECH DEBT FOUND"**. Do not list anything, and do not proceed to step 5.
-- If technical debt is found, compile all findings into a structured report grouped by categories (e.g., Dependencies, Dead Code, Duplicated Code, Centralization Opportunities, Pending Intentions, and Other Technical Debt).
+- If technical debt is found, compile all findings into a structured report grouped by categories (e.g., Dead Code, Duplicated Code, Centralization Opportunities, Pending Intentions, and Other Technical Debt). Dependency findings appear only in the standalone case of step 2, as a separate section sourced from `ami-analyze-dependencies`.
 - Within each category, sort the findings by **Criticality** (from highest/most urgent to lowest).
 - For EACH finding, you MUST explicitly classify it across these three dimensions:
   - **Criticality:** (e.g., `[HIGH]`, `[MEDIUM]`, `[LOW]`)

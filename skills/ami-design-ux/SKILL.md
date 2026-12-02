@@ -1,6 +1,6 @@
 ---
 name: ami-design-ux
-description: Designs user journeys, interaction models, usability heuristics, UX state matrices (ideal, empty, loading, error, partial), and actionable microcopy.
+description: Use when a feature needs its interaction design defined before visuals — user journeys, mental models, UX state matrices (ideal, empty, loading, error, partial), and actionable microcopy. NOT for building HTML mockups (use ami-prototype-ui) or auditing existing UI code (use ami-audit-ui-consistency).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 
