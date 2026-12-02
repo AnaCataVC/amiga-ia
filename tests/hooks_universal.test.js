@@ -33,7 +33,7 @@ describe('Universal Hook Scripts Compatibility Tests', () => {
     assert.deepStrictEqual(stdoutJson, { decision: 'allow' });
   });
 
-  test('ami-pre-tool-use.js should trigger reminders when using Claude Code command parameter and emit valid stdout JSON', () => {
+  test('ami-pre-tool-use.js should keep the legacy stderr + allow contract for tool_input payloads without hook_event_name or --platform', () => {
     const inputPayload = JSON.stringify({
       tool_input: {
         command: 'git commit -m "test"'

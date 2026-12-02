@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities } = require('../src/core/registry');
+const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getMissingPackUses } = require('../src/core/registry');
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
 const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles } = require('../src/core/installer');
@@ -237,6 +237,58 @@ describe('Amiga IA Domain Pack Selective Installation & Pruning Tests', () => {
     assert.ok(!fs.existsSync(path.join(tmpAgentsDir, 'ami-data-scientist.md')));
 
     fs.rmSync(tmpAgentsDir, { recursive: true, force: true });
+  });
+
+  test('parseInstallArgs scopes --packs to one assistant with claude=... and normalizes aliases', () => {
+    const res = parseInstallArgs(['--packs', 'claude=essential,ui', '--packs', 'agy:data', '-p', 'ui']);
+    assert.deepStrictEqual(res.packsByAssistant.claude, ['essential', 'ui']);
+    assert.deepStrictEqual(res.packsByAssistant.antigravity, ['data']);
+    assert.deepStrictEqual(res.packs, ['ui']);
+    assert.strictEqual(res.packsByAssistant.codex, undefined);
+  });
+
+  test('normalizePackList drops unknown packs, de-duplicates, and puts essential first', () => {
+    assert.deepStrictEqual(normalizePackList(['ui', 'bogus', 'UI', 'data']), ['essential', 'ui', 'data']);
+    assert.deepStrictEqual(normalizePackList([]), ['essential']);
+    assert.strictEqual(normalizeAssistant('Gemini'), 'antigravity');
+    assert.strictEqual(normalizeAssistant('vim'), null);
+  });
+
+  test('getMissingPackUses reports optional packs a selection delegates to but lacks', () => {
+    assert.deepStrictEqual(getMissingPackUses(['essential']), [
+      { pack: 'essential', missing: 'ui' },
+      { pack: 'essential', missing: 'data' }
+    ]);
+    assert.deepStrictEqual(getMissingPackUses(['essential', 'data', 'ui']), []);
+  });
+
+  // Every prompt that names a component of another optional pack must be declared in its pack's
+  // `uses`, so the installer can warn when that pack is left out for an assistant.
+  test('pack `uses` covers every cross-pack ami-* reference in the prompts', () => {
+    const reg = loadRegistry();
+    const root = path.resolve(__dirname, '..');
+    const owner = new Map();
+    for (const [id, pack] of Object.entries(reg.packs)) {
+      for (const name of [...(pack.skills || []), ...(pack.agents || [])]) owner.set(name, id);
+    }
+    const promptPath = name => {
+      const skill = path.join(root, 'skills', name, 'SKILL.md');
+      return fs.existsSync(skill) ? skill : path.join(root, 'agents', `${name}.md`);
+    };
+    const gaps = [];
+    for (const [id, pack] of Object.entries(reg.packs)) {
+      const uses = new Set(pack.uses || []);
+      for (const name of [...(pack.skills || []), ...(pack.agents || [])]) {
+        const text = fs.readFileSync(promptPath(name), 'utf8');
+        for (const ref of new Set(text.match(/ami-[a-z0-9-]+/g) || [])) {
+          const target = owner.get(ref);
+          if (target && target !== id && target !== 'essential' && !uses.has(target)) {
+            gaps.push(`${name} (${id}) -> ${ref} (${target})`);
+          }
+        }
+      }
+    }
+    assert.deepStrictEqual(gaps, []);
   });
 
 });

@@ -63,6 +63,30 @@ describe('Hook Scripts Runtime Unit Tests', () => {
     }
   });
 
+  it('ami-pre-tool-use blocks a staged Windows user-profile path in both platform modes', () => {
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-hook-winpath-'));
+    try {
+      spawnSync('git', ['init'], { cwd: tmpRepo });
+      spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: tmpRepo });
+      spawnSync('git', ['config', 'user.name', 'Test'], { cwd: tmpRepo });
+      const windowsPath = 'C:\\' + 'Users\\bob\\file.txt';
+      fs.writeFileSync(path.join(tmpRepo, 'config.js'), `const p = "${windowsPath.replace(/\\/g, '\\\\')}";\nconst q = '${windowsPath}';\n`);
+      spawnSync('git', ['add', 'config.js'], { cwd: tmpRepo });
+
+      for (const extraArgs of [[], ['--platform', 'claude']]) {
+        const res = spawnSync(process.execPath, [PRE_HOOK, ...extraArgs], {
+          input: JSON.stringify({ tool_input: { command: 'git commit -m "test"' } }),
+          cwd: tmpRepo,
+          encoding: 'utf8'
+        });
+        assert.strictEqual(res.status, 2, `expected block with args ${extraArgs.join(' ') || '(none)'}`);
+        assert.ok(res.stderr.includes('PATH PRIVACY BLOCK'));
+      }
+    } finally {
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+    }
+  });
+
   it('ami-codex-pre-tool-use emits hookSpecificOutput.additionalContext for git commit and gh pr create', () => {
     const commitRes = runHook(CODEX_PRE_HOOK, { tool_input: { command: 'git commit -m "feat: x"' } });
     assert.strictEqual(commitRes.status, 0);

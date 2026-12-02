@@ -4,7 +4,7 @@ This directory contains the two live evaluation layers for Amiga IA skills and a
 
 ## 1. Trigger & Routing Evals (`evals/triggers/`)
 
-Evaluates routing accuracy across **all 25 skills, 13 agents, and an `abstention` (no-skill) class** in English and Spanish, including hard-negative collision families (`pr-review`, `quality-audit`, `testing-cleanroom`, `git-release`, `ux-ui`, `data-sql`, `planning-research`, `docs-discovery`).
+Evaluates routing accuracy across **all 24 skills, 12 agents, and an `abstention` (no-skill) class** in English and Spanish, including hard-negative collision families (`pr-review`, `quality-audit`, `testing-cleanroom`, `git-release`, `ux-ui`, `data-sql`, `planning-research`, `docs-discovery`).
 
 ```bash
 # Offline schema & 100% catalog coverage validation (runs in CI at $0)

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Tri-ecosystem Trigger & Routing Evaluation Dataset covering all 25 skills, 13 autonomous agents, and abstention (no-skill) cases across EN/ES.",
+  "description": "Tri-ecosystem Trigger & Routing Evaluation Dataset covering all 24 skills, 12 autonomous agents, and abstention (no-skill) cases across EN/ES.",
   "cases": [
     {
       "id": "trig-abstention-01",
@@ -224,7 +224,7 @@
       "language": "en",
       "pack": "essential",
       "collisionFamily": "testing-cleanroom",
-      "expectedAnyOf": ["ami-design-test-strategy", "ami-tech-lead"],
+      "expectedAnyOf": ["ami-plan-feature", "ami-tech-lead"],
       "hardNegatives": ["ami-create-tests", "ami-orchestrate-cleanroom"]
     },
     {
@@ -234,7 +234,7 @@
       "pack": "essential",
       "collisionFamily": "testing-cleanroom",
       "expectedAnyOf": ["ami-create-tests"],
-      "hardNegatives": ["ami-design-test-strategy"]
+      "hardNegatives": ["ami-orchestrate-cleanroom"]
     },
     {
       "id": "trig-cleanroom-01",
@@ -243,7 +243,7 @@
       "pack": "essential",
       "collisionFamily": "testing-cleanroom",
       "expectedAnyOf": ["ami-orchestrate-cleanroom", "ami-cleanroom-arbiter"],
-      "hardNegatives": ["ami-create-tests", "ami-design-test-strategy"]
+      "hardNegatives": ["ami-create-tests"]
     },
     {
       "id": "trig-cleanroom-roles-01",
@@ -305,7 +305,7 @@
       "language": "en",
       "pack": "essential",
       "collisionFamily": "docs-discovery",
-      "expectedAnyOf": ["ami-manage-docs", "ami-doc-architect"],
+      "expectedAnyOf": ["ami-manage-docs"],
       "hardNegatives": ["ami-research-context"]
     },
     {
@@ -379,6 +379,150 @@
       "collisionFamily": "ux-ui",
       "expectedAnyOf": ["ami-audit-ui-consistency", "ami-ui-builder"],
       "hardNegatives": ["ami-prototype-ui", "ami-design-ux"]
+    },
+    {
+      "id": "trig-hard-quality-01",
+      "prompt": "Antes de pushear, revisa si este diff mete deuda técnica o duplicación nueva.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-audit-quality"],
+      "hardNegatives": ["ami-scan-tech-debt", "ami-repo-auditor"]
+    },
+    {
+      "id": "trig-hard-debt-01",
+      "prompt": "We keep finding the same validation logic copy-pasted around the codebase; give me an inventory of where it lives and what is dead.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-scan-tech-debt"],
+      "hardNegatives": ["ami-audit-quality"]
+    },
+    {
+      "id": "trig-hard-deps-01",
+      "prompt": "¿Por qué tenemos tres librerías de fechas? Revisa si sobra alguna.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "quality-audit",
+      "expectedAnyOf": ["ami-analyze-dependencies"],
+      "hardNegatives": ["ami-scan-tech-debt"]
+    },
+    {
+      "id": "trig-hard-ux-01",
+      "prompt": "Define qué debería mostrar la lista de pedidos cuando está vacía, cargando o con error, y los textos de cada caso.",
+      "language": "es",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-design-ux"],
+      "hardNegatives": ["ami-prototype-ui", "ami-audit-ui-consistency"]
+    },
+    {
+      "id": "trig-hard-proto-01",
+      "prompt": "Make me a clickable HTML mock of the onboarding flow so the PM can click through it tomorrow.",
+      "language": "en",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-prototype-ui", "ami-ui-builder"],
+      "hardNegatives": ["ami-design-ux"]
+    },
+    {
+      "id": "trig-hard-plan-01",
+      "prompt": "Tengo una idea para agregar notificaciones push a la app actual, ¿cómo lo armarías?",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-plan-feature"],
+      "hardNegatives": ["ami-architect-project", "ami-stress-test-idea"]
+    },
+    {
+      "id": "trig-hard-stress-01",
+      "prompt": "Here is our design doc for moving sessions to Redis. What will break in production?",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-stress-test-idea"],
+      "hardNegatives": ["ami-plan-feature", "ami-expert-council"]
+    },
+    {
+      "id": "trig-hard-council-01",
+      "prompt": "Postgres o DynamoDB para el nuevo servicio de eventos; esta decisión no la vamos a poder revertir.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "planning-research",
+      "expectedAnyOf": ["ami-expert-council"],
+      "hardNegatives": ["ami-stress-test-idea", "ami-plan-feature"]
+    },
+    {
+      "id": "trig-hard-tests-01",
+      "prompt": "I added a parser module last week and nothing tests it yet.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-create-tests"],
+      "hardNegatives": ["ami-orchestrate-cleanroom"]
+    },
+    {
+      "id": "trig-hard-abstention-mocking-01",
+      "prompt": "¿Cuánto deberíamos mockear la base de datos en los tests de este servicio y qué debería correr en CI?",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-create-tests", "ami-orchestrate-cleanroom"]
+    },
+    {
+      "id": "trig-hard-cleanroom-01",
+      "prompt": "The rate limiter spec is fully written with every error code; implement it so the tests cannot be gamed by the implementation.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "testing-cleanroom",
+      "expectedAnyOf": ["ami-orchestrate-cleanroom", "ami-cleanroom-arbiter"],
+      "hardNegatives": ["ami-create-tests", "ami-plan-feature"]
+    },
+    {
+      "id": "trig-hard-sql-01",
+      "prompt": "Esta query tarda 40 segundos en Postgres, ¿qué índice le falta?",
+      "language": "es",
+      "pack": "data",
+      "collisionFamily": "data-sql",
+      "expectedAnyOf": ["ami-optimize-sql"],
+      "hardNegatives": ["ami-data-scientist"]
+    },
+    {
+      "id": "trig-hard-data-01",
+      "prompt": "Explora este CSV de ventas, encuentra anomalías y arma un dashboard con lo que encuentres.",
+      "language": "es",
+      "pack": "data",
+      "collisionFamily": "data-sql",
+      "expectedAnyOf": ["ami-data-scientist"],
+      "hardNegatives": ["ami-build-dashboard", "ami-optimize-sql"]
+    },
+    {
+      "id": "trig-hard-docs-01",
+      "prompt": "Update the installation section of the README to match the new CLI flags.",
+      "language": "en",
+      "pack": "essential",
+      "collisionFamily": "docs-discovery",
+      "expectedAnyOf": ["ami-manage-docs"],
+      "hardNegatives": ["ami-research-context"]
+    },
+    {
+      "id": "trig-hard-abstention-01",
+      "prompt": "Renombra la variable tmp a buffer en utils.js.",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "abstention",
+      "expectedAnyOf": ["abstention"],
+      "hardNegatives": ["ami-scan-tech-debt", "ami-audit-quality"]
+    },
+    {
+      "id": "trig-hard-comments-01",
+      "prompt": "Mi PR tiene tres comentarios de Juan, ¿ya los resolví todos?",
+      "language": "es",
+      "pack": "essential",
+      "collisionFamily": "pr-review",
+      "expectedAnyOf": ["ami-analyze-pr-comments", "ami-pr-reviewer"],
+      "hardNegatives": ["ami-review-self-pr", "ami-review-peer-pr"]
     }
   ]
 }

@@ -181,6 +181,128 @@ describe('Amiga IA setup.js mergeSettings tests', () => {
 
 });
 
+describe('Amiga IA setup.js orphan cleanup ownership tests', () => {
+
+  const cleanOrphanedFilesFunc = new Function('fs', 'path', 'src', 'dest', 'isRoot', 'ownedNames', `
+    ${setupCode.slice(setupCode.indexOf('function cleanOrphanedFiles'), setupCode.indexOf('function deleteMatchingFiles'))}
+    return cleanOrphanedFiles(src, dest, isRoot, ownedNames);
+  `);
+
+  test('removes owned ami- orphans and keeps unowned ones', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-orphans-'));
+    const src = path.join(tmpDir, 'src');
+    const dest = path.join(tmpDir, 'dest');
+    fs.mkdirSync(path.join(src, 'ami-current'), { recursive: true });
+    for (const name of ['ami-current', 'ami-retired', 'ami-user-own', 'personal']) {
+      fs.mkdirSync(path.join(dest, name), { recursive: true });
+    }
+
+    cleanOrphanedFilesFunc(fs, path, src, dest, true, new Set(['ami-current', 'ami-retired']));
+
+    assert.deepStrictEqual(fs.readdirSync(dest).sort(), ['ami-current', 'ami-user-own', 'personal']);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+});
+
+describe('Amiga IA setup.js hook ownership tests', () => {
+
+  const writeSettings = (data) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-ownership-test-'));
+    const settingsPath = path.join(tmpDir, 'settings.json');
+    fs.writeFileSync(settingsPath, JSON.stringify(data, null, 2));
+    return { tmpDir, settingsPath };
+  };
+
+  test('removes only Amiga entries from a matcher group shared with user hooks', () => {
+    const { tmpDir, settingsPath } = writeSettings({
+      hooks: {
+        PreToolUse: [{
+          matcher: 'Bash',
+          hooks: [
+            { type: 'command', command: 'node "C:/' + 'Users/someone/.claude/hooks/ami-pre-tool-use.js"' },
+            { type: 'command', command: 'node my-guard.js' }
+          ]
+        }]
+      }
+    });
+
+    assert.strictEqual(removeAmigaHooksFunc(fs, path, settingsPath), true);
+    const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    assert.deepStrictEqual(data.hooks.PreToolUse[0].hooks, [{ type: 'command', command: 'node my-guard.js' }]);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('keeps user hooks that only share generic words with legacy Amiga hooks', () => {
+    const userHooks = {
+      hooks: {
+        PostToolUse: [
+          { matcher: 'Edit', hooks: [{ type: 'command', command: 'grep -E "debugger|TODO|FIXME" "$FILE"' }] },
+          { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo $CLAUDE_TOOL_ARGS >> audit.log' }] },
+          { matcher: 'Bash', hooks: [{ type: 'command', command: 'pwsh -File my-ami-hooks-helper.ps1' }] }
+        ]
+      }
+    };
+    const { tmpDir, settingsPath } = writeSettings(userHooks);
+
+    assert.strictEqual(removeAmigaHooksFunc(fs, path, settingsPath), false);
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(settingsPath, 'utf8')), userHooks);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('removes flat legacy entries written by the first installers', () => {
+    // Shape and text written by the earliest npm installer.
+    const legacy = {
+      hooks: {
+        PreToolUse: [
+          { matcher: 'Bash', command: "if echo \"$CLAUDE_TOOL_ARGS\" | grep -qE 'git[[:space:]]+commit'; then echo 'Commit formatting required. Run commit-assistant first.'; exit 2; fi" },
+          { matcher: 'Bash', command: "if echo \"$CLAUDE_TOOL_ARGS\" | grep -qE 'git[[:space:]]+push'; then echo 'Pre-push validation required. Run push-assistant agent first.'; exit 2; fi" },
+          { matcher: 'Bash', command: "if echo \"$CLAUDE_TOOL_ARGS\" | grep -qE 'gh[[:space:]]+pr[[:space:]]+create'; then echo 'Code review required. Run pr-publisher agent first.'; exit 2; fi" },
+          { matcher: 'Bash', command: 'node my-flat-guard.js' }
+        ]
+      }
+    };
+    const { tmpDir, settingsPath } = writeSettings(legacy);
+
+    assert.strictEqual(removeAmigaHooksFunc(fs, path, settingsPath), true);
+    const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    assert.deepStrictEqual(data.hooks.PreToolUse, [{ matcher: 'Bash', command: 'node my-flat-guard.js' }]);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('writes through a symlinked settings.json instead of replacing the link', (t) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-symlink-test-'));
+    const realPath = path.join(tmpDir, 'dotfiles-settings.json');
+    const linkPath = path.join(tmpDir, 'settings.json');
+    fs.writeFileSync(realPath, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'node C:/x/ami-pre-tool-use.js' }] }] } }));
+    try {
+      fs.symlinkSync(realPath, linkPath, 'file');
+    } catch (err) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      t.skip(`cannot create symlinks here: ${err.code}`);
+      return;
+    }
+
+    assert.strictEqual(removeAmigaHooksFunc(fs, path, linkPath), true);
+    assert.ok(fs.lstatSync(linkPath).isSymbolicLink(), 'settings.json must remain a symlink');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(realPath, 'utf8')), {});
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('recognizes exec-form Amiga entries by their args', () => {
+    const { tmpDir, settingsPath } = writeSettings({
+      hooks: {
+        PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: 'pwsh', args: ['-File', 'C:/x/.claude/hooks/ami-hooks.ps1', '-Event', 'PreToolUse'] }] }]
+      }
+    });
+
+    assert.strictEqual(removeAmigaHooksFunc(fs, path, settingsPath), true);
+    assert.strictEqual(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).hooks, undefined);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+});
+
 describe('Amiga IA setup.js doctor update detection tests', () => {
 
   test('should detect when latest version on NPM is newer than current installed version', () => {
@@ -232,9 +354,13 @@ describe('Amiga IA setup.js installNodeHooks universal tests', () => {
     assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-post-tool-use.js')), true);
 
     const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell|run_command');
-    assert.ok(updatedData.hooks.PreToolUse[0].hooks[0].command.includes('ami-pre-tool-use.js'));
-    assert.ok(!updatedData.hooks.PreToolUse[0].hooks[0].command.startsWith('node ./hooks/'));
+    const entry = updatedData.hooks.PreToolUse[0].hooks[0];
+    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
+    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
+    assert.strictEqual(entry.command, 'node');
+    assert.ok(entry.args[0].endsWith('/hooks/ami-pre-tool-use.js'));
+    assert.ok(path.isAbsolute(entry.args[0]));
+    assert.deepStrictEqual(entry.args.slice(1), ['--platform', 'claude']);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
@@ -253,8 +379,13 @@ describe('Amiga IA setup.js installPwshHooks tests', () => {
     assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-hooks.ps1')), true);
 
     const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell|run_command');
-    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content');
+    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
+    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
+    // Exec form: Claude Code's `shell` field only accepts bash/powershell, so it must not be set.
+    const entry = updatedData.hooks.PreToolUse[0].hooks[0];
+    assert.strictEqual(entry.command, 'pwsh');
+    assert.strictEqual(entry.shell, undefined);
+    assert.deepStrictEqual(entry.args.slice(-4), ['-Event', 'PreToolUse', '-Platform', 'claude']);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
@@ -273,8 +404,9 @@ describe('Amiga IA setup.js installBashHooks tests', () => {
     assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-hooks.sh')), true);
 
     const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell|run_command');
-    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content');
+    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
+    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
+    assert.ok(updatedData.hooks.PreToolUse[0].hooks[0].command.endsWith('-e PreToolUse --platform claude'));
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

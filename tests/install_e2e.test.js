@@ -40,6 +40,7 @@ const mergeSettings = (targetPath, sourcePath, options = {}) => {
 
 const installNodeHooks = (targetDir, settingsPath, options = {}) => {
   const fn = new Function('fs', 'path', '__dirname', 'mergeSettings', 'targetDir', 'settingsPath', 'options', `
+    ${setupCode.slice(setupCode.indexOf('const CLAUDE_COMMAND_MATCHER'), setupCode.indexOf('function isAmigaHookEntry'))}
     ${setupCode.slice(setupCode.indexOf('function installNodeHooks'), setupCode.indexOf('function installCodexHooks'))}
     return installNodeHooks(targetDir, settingsPath, options);
   `);
@@ -98,8 +99,7 @@ const WRITE_ENABLED_CODEX_AGENTS = [
   'ami-cleanroom-arbiter.toml',
   'ami-cleanroom-builder.toml',
   'ami-cleanroom-tester.toml',
-  'ami-data-scientist.toml',
-  'ami-doc-architect.toml',
+  'ami-data-scientist.toml',
   'ami-release-manager.toml',
   'ami-tech-lead.toml',
   'ami-ui-builder.toml'
@@ -167,7 +167,7 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
       const installedSkills = collectFilesRecursively(targetSkillsDir);
       const installedAgents = collectFilesRecursively(targetAgentsDir);
       assert.ok(installedSkills.length >= 22, `Expected >= 22 installed skill files, got ${installedSkills.length}`);
-      assert.strictEqual(installedAgents.length, 13, `Expected 13 installed agent files, got ${installedAgents.length}`);
+      assert.strictEqual(installedAgents.length, 12, `Expected 12 installed agent files, got ${installedAgents.length}`);
 
       const allMarkdownFiles = [...installedSkills, ...installedAgents];
       for (const file of allMarkdownFiles) {
@@ -212,11 +212,37 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
       // Assert settings.json contains absolute hook script paths
       const settingsContent = JSON.parse(fs.readFileSync(claudeSettings, 'utf8'));
       assert.ok(settingsContent.hooks && settingsContent.hooks.PreToolUse);
-      const preToolUseCmd = settingsContent.hooks.PreToolUse[0].hooks[0].command;
-      assert.ok(
-        path.isAbsolute(preToolUseCmd.replace(/^node\s+["']?([^"']+)["']?$/, '$1')),
-        `Claude hook command must use absolute script path: ${preToolUseCmd}`
-      );
+      const preToolUseEntry = settingsContent.hooks.PreToolUse[0].hooks[0];
+      // Exec form: no shell, absolute script path, explicit Claude output format.
+      assert.strictEqual(preToolUseEntry.command, 'node');
+      assert.strictEqual(preToolUseEntry.shell, undefined);
+      assert.ok(path.isAbsolute(preToolUseEntry.args[0]), `Claude hook must use absolute script path: ${preToolUseEntry.args[0]}`);
+      assert.ok(fs.existsSync(preToolUseEntry.args[0]), 'Claude hook script must exist at the configured path');
+      assert.deepStrictEqual(preToolUseEntry.args.slice(1), ['--platform', 'claude']);
+      assert.strictEqual(settingsContent.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
+
+      fs.rmSync(tmpHome, { recursive: true, force: true });
+    });
+
+    it('rewrites repo-relative skill references to the installed Claude skills directory', () => {
+      const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-e2e-claude-refs-'));
+      const targetSkillsDir = path.join(tmpHome, '.claude', 'skills');
+      const targetAgentsDir = path.join(tmpHome, '.claude', 'agents');
+      copyRecursiveSync(sourceSkillsDir, targetSkillsDir, 'claude', { claudeSkillsDir: targetSkillsDir });
+      copyRecursiveSync(sourceAgentsDir, targetAgentsDir, 'claude', { claudeSkillsDir: targetSkillsDir });
+
+      const base = targetSkillsDir.replace(/\\/g, '/');
+      const referencePattern = /(?:^|[^\w.\/~-])skills\/ami-[a-z0-9-]+\/SKILL\.md/;
+      let rewritten = 0;
+      for (const file of [...collectFilesRecursively(targetSkillsDir), ...collectFilesRecursively(targetAgentsDir)]) {
+        const content = fs.readFileSync(file, 'utf8');
+        assert.ok(!referencePattern.test(content), `${path.basename(file)} still has a repo-relative skill reference`);
+        for (const match of content.matchAll(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(ami-[a-z0-9-]+)/SKILL\\.md`, 'g'))) {
+          assert.ok(fs.existsSync(path.join(targetSkillsDir, match[1], 'SKILL.md')), `${path.basename(file)} points at missing skill ${match[1]}`);
+          rewritten++;
+        }
+      }
+      assert.ok(rewritten > 0, 'expected at least one rewritten skill reference');
 
       fs.rmSync(tmpHome, { recursive: true, force: true });
     });
@@ -287,7 +313,7 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
       const installedRules = collectFilesRecursively(targetRulesDir);
 
       assert.ok(installedSkills.length >= 22, `Expected >= 22 installed skill files, got ${installedSkills.length}`);
-      assert.strictEqual(installedAgents.length, 13, `Expected 13 installed agent files, got ${installedAgents.length}`);
+      assert.strictEqual(installedAgents.length, 12, `Expected 12 installed agent files, got ${installedAgents.length}`);
       assert.ok(fs.existsSync(path.join(targetPluginDir, 'plugin.json')), 'Expected plugin.json manifest in plugins/amiga-ia');
       assert.ok(fs.existsSync(path.join(targetPluginDir, 'README.md')), 'Expected README.md overview in plugins/amiga-ia');
       assert.ok(fs.existsSync(path.join(targetPluginAssetsDir, 'icon.png')), 'Expected icon.png logo in plugins/amiga-ia/assets');
@@ -372,7 +398,7 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
       const installedAgents = collectFilesRecursively(targetAgentsDir);
 
       assert.ok(installedSkills.length >= 22, `Expected >= 22 installed skill files, got ${installedSkills.length}`);
-      assert.strictEqual(installedAgents.length, 13, `Expected exactly 13 agent TOML files, got ${installedAgents.length}`);
+      assert.strictEqual(installedAgents.length, 12, `Expected exactly 12 agent TOML files, got ${installedAgents.length}`);
 
       const allCodexFiles = [...installedSkills, ...installedAgents];
       const skillRefRegex = /(?:[A-Za-z]:[\\/]|(?:\/[^/\s]+)+[\\/])(ami-[a-z0-9-]+)[\\/]SKILL\.md/g;
