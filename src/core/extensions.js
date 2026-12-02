@@ -41,6 +41,13 @@ function writeJsonAtomic(targetPath, data) {
   fs.renameSync(tmpPath, realTarget);
 }
 
+function ensureSettingsBackup(settingsPath) {
+  const backupPath = `${settingsPath}.amiga-backup`;
+  if (fs.existsSync(settingsPath) && !fs.existsSync(backupPath)) {
+    fs.copyFileSync(settingsPath, backupPath);
+  }
+}
+
 function syncClaudePluginDirs(claudeDir, targetModsDir, modNames, action = 'add') {
   const settingsPath = path.join(claudeDir, 'settings.json');
   let settings = {};
@@ -91,6 +98,7 @@ function syncClaudePluginDirs(claudeDir, targetModsDir, modNames, action = 'add'
 
     settings.env = hasValidEnv ? settings.env : {};
     settings.env.CLAUDE_CODE_PLUGIN_DIRS = nextDirs.join(path.delimiter);
+    ensureSettingsBackup(settingsPath);
     writeJsonAtomic(settingsPath, settings);
     return { updated: true, pluginDirs: nextDirs };
   }
@@ -121,6 +129,7 @@ function syncClaudePluginDirs(claudeDir, targetModsDir, modNames, action = 'add'
     settings.env.CLAUDE_CODE_PLUGIN_DIRS = remaining.join(path.delimiter);
   }
 
+  ensureSettingsBackup(settingsPath);
   writeJsonAtomic(settingsPath, settings);
   return { updated: true, pluginDirs: remaining };
 }
