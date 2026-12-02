@@ -26,10 +26,13 @@ const isNewerVersionFunc = new Function('current', 'latest', `
   ${setupCode.slice(setupCode.indexOf('function isNewerVersion'), setupCode.indexOf('function getLatestNpmVersion'))}
   return isNewerVersion(current, latest);
 `);
-const saveVersionManifestFunc = new Function('fs', 'path', 'targetDir', 'version', `
+const saveVersionManifestRaw = new Function('fs', 'path', 'targetDir', 'version', 'loadRegistry', `
   ${setupCode.slice(setupCode.indexOf('function saveVersionManifest'), setupCode.indexOf('async function runDoctor'))}
   return saveVersionManifest(targetDir, version);
 `);
+const { loadRegistry } = require('../src/core/registry');
+const saveVersionManifestFunc = (fsArg, pathArg, targetDir, version) =>
+  saveVersionManifestRaw(fsArg, pathArg, targetDir, version, loadRegistry);
 const getInstalledEnvironmentStatusFunc = new Function('fs', 'path', 'targetDir', `
   ${setupCode.slice(setupCode.indexOf('function saveVersionManifest'), setupCode.indexOf('async function runDoctor'))}
   return getInstalledEnvironmentStatus(targetDir);

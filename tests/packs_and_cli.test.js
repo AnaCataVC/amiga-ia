@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getMissingPackUses } = require('../src/core/registry');
+const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getMissingPackUses, migratePackSelection } = require('../src/core/registry');
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
 const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles } = require('../src/core/installer');
@@ -255,11 +255,35 @@ describe('Amiga IA Domain Pack Selective Installation & Pruning Tests', () => {
   });
 
   test('getMissingPackUses reports optional packs a selection delegates to but lacks', () => {
-    assert.deepStrictEqual(getMissingPackUses(['essential']), [
-      { pack: 'essential', missing: 'ui' },
-      { pack: 'essential', missing: 'data' }
-    ]);
-    assert.deepStrictEqual(getMissingPackUses(['essential', 'data', 'ui']), []);
+    const reg = loadRegistry();
+    assert.deepStrictEqual(
+      getMissingPackUses(['essential']),
+      reg.packs.essential.uses.map(missing => ({ pack: 'essential', missing }))
+    );
+    assert.deepStrictEqual(getMissingPackUses(Object.keys(reg.packs)), []);
+  });
+
+  test('migratePackSelection keeps packs carved out of a selected pack for receipts that predate the split', () => {
+    const reg = loadRegistry();
+    const carved = Object.values(reg.packs).filter(p => p.splitFrom === 'essential').map(p => p.id);
+    assert.ok(carved.length > 0);
+    // Receipt written before the split: no knownPacks record, so carved packs stay selected.
+    const legacy = migratePackSelection(['essential', 'data'], undefined);
+    for (const id of carved) assert.ok(legacy.includes(id), `${id} should be kept for a legacy receipt`);
+    // Receipt that already knew the carved packs: a deselection sticks.
+    assert.deepStrictEqual(migratePackSelection(['essential', 'data'], Object.keys(reg.packs)), ['essential', 'data']);
+    // add/remove rewrite the receipt; it must record knownPacks so a removed split pack stays removed.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-known-'));
+    try {
+      saveReceipt(dir, { installedPacks: ['essential', ...carved] });
+      const afterRemove = updatePackReceipt(dir, carved[0], 'remove');
+      assert.deepStrictEqual(afterRemove.knownPacks, Object.keys(reg.packs));
+      assert.ok(!migratePackSelection(afterRemove.installedPacks, afterRemove.knownPacks).includes(carved[0]));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    // The parent pack was not selected: nothing is carved in.
+    assert.deepStrictEqual(migratePackSelection(['data'], undefined), ['essential', 'data']);
   });
 
   // Every prompt that names a component of another optional pack must be declared in its pack's

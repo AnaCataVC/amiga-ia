@@ -377,8 +377,8 @@
       "language": "en",
       "pack": "ui",
       "collisionFamily": "ux-ui",
-      "expectedAnyOf": ["ami-audit-ui-consistency", "ami-ui-builder"],
-      "hardNegatives": ["ami-prototype-ui", "ami-design-ux"]
+      "expectedAnyOf": ["ami-audit-ui-consistency"],
+      "hardNegatives": ["ami-prototype-ui", "ami-design-ux", "ami-ui-builder"]
     },
     {
       "id": "trig-hard-quality-01",
