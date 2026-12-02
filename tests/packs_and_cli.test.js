@@ -135,7 +135,9 @@ describe('Amiga IA Claude Mods Runtime Extension Tests', () => {
     assert.ok(!fs.existsSync(path.join(tmpClaudeDir, 'mods', 'hooks-viewer', 'obsolete.txt')));
     assert.ok(fs.existsSync(path.join(tmpClaudeDir, 'mods', 'cleanroom-guard', 'package.json')));
 
-    // Check settings.json CLAUDE_CODE_PLUGIN_DIRS
+    // Check settings.json backup and CLAUDE_CODE_PLUGIN_DIRS
+    const backupSettings = JSON.parse(fs.readFileSync(path.join(tmpClaudeDir, 'settings.json.amiga-backup'), 'utf8'));
+    assert.strictEqual(backupSettings.env.CLAUDE_CODE_PLUGIN_DIRS, undefined);
     const settingsAfterInstall = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     assert.strictEqual(settingsAfterInstall.env.CLAUDE_MODS_LANG, 'es');
     const pluginDirs = settingsAfterInstall.env.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter);
