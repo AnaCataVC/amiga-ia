@@ -123,6 +123,9 @@
         "close-checklist",
         "context-guard",
         "hooks-viewer",
+        "orchestrate-plan",
+        "quota-pace",
+        "session-share",
         "undelegated-reads"
       ]
     }

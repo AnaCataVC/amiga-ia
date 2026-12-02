@@ -1320,8 +1320,18 @@ async function runInstall(options = {}) {
 
     if (installClaudeModsExt) {
       try {
+        const claudeSettings = path.join(claudeDir, 'settings.json');
+        const backupPath = path.join(claudeDir, 'settings.json.amiga-backup');
+        if (fs.existsSync(claudeSettings) && !fs.existsSync(backupPath)) {
+          fs.copyFileSync(claudeSettings, backupPath);
+          console.log(pc.green('✅ Backup created at ~/.claude/settings.json.amiga-backup'));
+        }
         const modRes = installClaudeMods(claudeDir);
-        console.log(pc.green(`✅ Installed ${modRes.installedMods.length} Claude Code mod(s) to ~/.claude/mods/.`));
+        const settingsNote = modRes.settingsUpdated ? ' and registered CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json' : '';
+        console.log(pc.green(`✅ Installed ${modRes.installedMods.length} Claude Code mod(s) (v${modRes.version}) to ~/.claude/mods/${settingsNote}.`));
+        if (modRes.settingsReason === 'invalid-json') {
+          console.log(pc.yellow('⚠️ Could not register CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json (invalid JSON).'));
+        }
       } catch (e) {
         console.log(pc.yellow(`⚠️ Claude Code mods installation skipped: ${e.message}`));
       }
@@ -1620,6 +1630,10 @@ async function runUninstall() {
   }
 
   if (fs.existsSync(claudeDir)) {
+    const modsRemoval = removeClaudeMods(claudeDir);
+    if (modsRemoval.removedCount > 0) {
+      console.log(pc.green(`✅ Removed ${modsRemoval.removedCount} Claude Code mod(s) from ~/.claude/mods/.`));
+    }
     deleteMatchingFiles(sourceSkillsDir, path.join(claudeDir, 'skills'));
     deleteMatchingFiles(sourceAgentsDir, path.join(claudeDir, 'agents'));
     const claudeManifest = path.join(claudeDir, '.amiga-version.json');
@@ -1799,8 +1813,13 @@ async function runAdd(target, options = {}) {
     console.log(pc.blue(`\nInstalling Claude Code runtime extension '${resolved.id}'...`));
     try {
       const result = installClaudeMods(claudeDir);
-      console.log(pc.green(`✅ Successfully installed ${result.installedMods.length} Claude Code mods to ${result.targetDir}:`));
+      console.log(pc.green(`✅ Successfully installed ${result.installedMods.length} Claude Code mods (v${result.version}) to ${result.targetDir}:`));
       console.log(pc.cyan(`   ${result.installedMods.join(', ')}`));
+      if (result.settingsUpdated) {
+        console.log(pc.green('   Registered CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json.'));
+      } else if (result.settingsReason === 'invalid-json') {
+        console.log(pc.yellow('   ⚠️ Could not register CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json (invalid JSON).'));
+      }
     } catch (e) {
       console.error(pc.red(`❌ Failed to install extension ${resolved.id}: ${e.message}`));
       process.exit(1);
@@ -1926,6 +1945,9 @@ async function runRemove(target, options = {}) {
     console.log(pc.blue(`\nRemoving Claude Code runtime extension '${resolved.id}'...`));
     const result = removeClaudeMods(claudeDir);
     console.log(pc.green(`✅ Removed ${result.removedCount} mod(s) from ~/.claude/mods/.`));
+    if (result.settingsUpdated) {
+      console.log(pc.green('   Cleaned CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json.'));
+    }
     return;
   }
 
