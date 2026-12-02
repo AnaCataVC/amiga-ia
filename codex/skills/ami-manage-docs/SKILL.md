@@ -1,6 +1,6 @@
 ---
 name: ami-manage-docs
-description: Use when creating, synchronizing, or pruning project documentation — architects new docs, syncs docs and wikis with code diffs, harvests session learnings and ADRs, and audits knowledge bases for obsolete notes, fanning out per module on workspace-wide passes.
+description: Use when creating, syncing, or pruning project documentation — architects new docs, syncs docs and wikis with code diffs, harvests session learnings and ADRs, audits knowledge bases for obsolete notes, fanning out per module.
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

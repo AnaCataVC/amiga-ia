@@ -1,6 +1,6 @@
 ---
 name: ami-design-ux
-description: Use when a feature needs its interaction design defined before visuals — user journeys, mental models, UX state matrices (ideal, empty, loading, error, partial), and actionable microcopy. NOT for building HTML mockups (use ami-prototype-ui) or auditing existing UI code (use ami-audit-ui-consistency).
+description: Use when a feature needs interaction design before visuals — journeys, mental models, UX state matrices (ideal, empty, loading, error, partial), and microcopy. NOT for HTML mockups (ami-prototype-ui) or UI code audits (ami-audit-ui-consistency).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ami-expert-council
-description: Use when choosing between competing options for an irreversible architectural decision — single-pass orthogonal trade-off and premortem evaluation that recommends one option. NOT for drafting a plan (use ami-plan-feature) or red-teaming a single proposal (use ami-stress-test-idea).
+description: Use when choosing between competing options for an irreversible architectural decision — single-pass trade-off and premortem that recommends one. NOT for drafting a plan (ami-plan-feature) or red-teaming one proposal (ami-stress-test-idea).
 allowed-tools: Read, Grep, WebSearch
 model: opus
 ---

@@ -1,6 +1,6 @@
 ---
 name: ami-ship-change
-description: Use whenever changes are to be committed, pushed, or opened as a PR — main-session orchestrator for commit-only, push, and pr modes that plans Conventional Commits and coordinates validation, self-review, adversarial checks, push, and PR creation with confirmation gates.
+description: Use whenever changes are to be committed, pushed, or opened as a PR — main-session orchestrator for commit-only, push and pr modes — Conventional Commits, validation, self-review, adversarial checks, push, PR creation, with confirmation gates.
 allowed-tools: Bash, Read, Grep, Glob, Agent, Skill, Edit, Write
 ---
 # Skill: Ship Change & Commit Orchestrator

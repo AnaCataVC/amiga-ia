@@ -1,6 +1,6 @@
 ---
 name: ami-orchestrate-cleanroom
-description: Use for well-specified features or critical modules whose interface and error paths can be fully specified upfront — freezes a contract, dispatches isolated builder and black-box tester subagents, and arbitrates failures. NOT for exploratory design (use ami-plan-feature) or adding tests to existing code (use ami-create-tests).
+description: Use for well-specified or critical modules with fully specifiable interface and errors — freezes a contract, dispatches isolated builder and tester subagents. NOT for exploratory design (ami-plan-feature) or existing-code tests (ami-create-tests).
 allowed-tools: Bash, Read, Grep, Glob, Agent, Write, Edit
 ---
 

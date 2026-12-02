@@ -1,6 +1,6 @@
 ---
 name: ami-create-tests
-description: Use when new or modified code has no tests covering it — assesses coverage of the changed files and writes the missing tests in the project's framework after user approval. NOT for deciding which modules need Cleanroom TDD (part of ami-plan-feature) or contract-first double-blind TDD (use ami-orchestrate-cleanroom).
+description: Use when new or modified code has no tests — assesses coverage of changed files and writes missing tests after user approval. NOT for Cleanroom TDD module selection (ami-plan-feature) or contract-first TDD (ami-orchestrate-cleanroom).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

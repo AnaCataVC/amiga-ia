@@ -1,6 +1,6 @@
 ---
 name: ami-scan-tech-debt
-description: Use for a repository-wide technical debt scan — dead code, duplication, scattered constants, TODO markers, and architectural inconsistencies — reported by criticality, effort, and risk. NOT for auditing a pending diff before push (use ami-audit-quality) or dependency health (use ami-analyze-dependencies).
+description: Use for a repository-wide technical debt scan — dead code, duplication, scattered constants, TODOs, architectural inconsistencies — ranked by criticality and risk. NOT for a pending diff (ami-audit-quality) or dependencies (ami-analyze-dependencies).
 allowed-tools: Bash, Read, Grep, Write
 ---
 

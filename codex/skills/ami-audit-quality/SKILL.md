@@ -1,6 +1,6 @@
 ---
 name: ami-audit-quality
-description: Use before pushing or opening a PR to audit the modified files — runs the repo's declared lint, type-check, and test tooling, then inspects the diff for security, failure-path, data schema, and structural defects. NOT for a repo-wide debt scan (use ami-scan-tech-debt).
+description: Use before pushing or opening a PR — runs the repo's lint, type-check and tests on modified files, then inspects the diff for security, failure-path, schema and structural defects. NOT for repo-wide debt (use ami-scan-tech-debt).
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write
 ---
 

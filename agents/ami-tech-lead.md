@@ -1,6 +1,6 @@
 ---
 name: ami-tech-lead
-description: Use when the user asks what to do next or wants one coordinator across research, architecture, feature planning, test strategy, debugging, and Cleanroom TDD — dispatches to the matching skill in an isolated context. For a single scoped planning task, use ami-plan-feature or ami-architect-project directly.
+description: Use when the user asks what to do next or wants one coordinator across research, architecture, planning, test strategy, debugging and Cleanroom TDD — dispatches to the matching skill. For one scoped task use ami-plan-feature or ami-architect-project.
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Agent, Write, Edit
 model: opus
 ---

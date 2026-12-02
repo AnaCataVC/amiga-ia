@@ -1,6 +1,6 @@
 ---
 name: ami-architect-project
-description: Use when starting a new project from scratch or an empty repository — gathers requirements, researches current tech stacks, proposes a folder structure with user confirmation, and scaffolds initial files and docs. NOT for features in an existing codebase (use ami-plan-feature).
+description: Use when starting a new project or empty repository — gathers requirements, researches current stacks, proposes a folder structure for confirmation, scaffolds files and docs. NOT for existing codebases (use ami-plan-feature).
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Write
 ---
 

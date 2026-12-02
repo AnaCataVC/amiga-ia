@@ -1,6 +1,6 @@
 ---
 name: ami-prototype-ui
-description: Use when a screen or flow needs a clickable visual mockup for validation — scaffolds self-contained HTML5 and Tailwind CSS prototypes and living visual specs. NOT for defining journeys and states (use ami-design-ux) or checking existing UI code against a design system (use ami-audit-ui-consistency).
+description: Use when a screen or flow needs a clickable visual mockup — scaffolds self-contained HTML5/Tailwind prototypes and living visual specs. NOT for defining journeys and states (ami-design-ux) or auditing existing UI code (ami-audit-ui-consistency).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ami-plan-feature
-description: Use when the user brings a raw feature idea for an existing codebase — clarifies ambiguities, compares approaches, researches context, and drafts an implementation plan before coding. NOT for a new project (use ami-architect-project) or attacking a drafted proposal (use ami-stress-test-idea).
+description: Use for a raw feature idea in an existing codebase — clarifies ambiguities, compares approaches, researches context, drafts an implementation plan. NOT for new projects (ami-architect-project) or a drafted proposal (ami-stress-test-idea).
 allowed-tools: Bash, Read, Grep, WebSearch, WebFetch, Agent, Write, Edit
 ---
 

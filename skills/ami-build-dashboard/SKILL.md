@@ -1,6 +1,6 @@
 ---
 name: ami-build-dashboard
-description: Use when prepared datasets or KPIs need to be visualized — builds interactive web dashboards or publication-quality Python charts as clear visual narratives. NOT for computing, profiling, or querying the data first (delegate to the ami-data-scientist agent).
+description: Use when prepared datasets or KPIs need visualizing — builds interactive web dashboards or publication-quality Python charts. NOT for computing, profiling or querying the data first (delegate to the ami-data-scientist agent).
 allowed-tools: Bash, Read, Grep, Agent, Edit, Write
 ---
 

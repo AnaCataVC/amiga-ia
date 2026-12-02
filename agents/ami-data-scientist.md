@@ -1,6 +1,6 @@
 ---
 name: ami-data-scientist
-description: Use for data work beyond a single query or chart — exploratory analysis, statistical profiling, deep or multi-schema SQL optimization, schema consistency checks, and end-to-end pipelines ending in dashboards. Orchestrates ami-optimize-sql and ami-build-dashboard, which handle single-step tasks directly.
+description: Use for data work beyond a single query or chart — exploratory analysis, statistical profiling, multi-schema SQL optimization, schema checks, pipelines ending in dashboards. Single steps belong in ami-optimize-sql or ami-build-dashboard.
 allowed-tools: Bash, Read, Grep, Agent, Write, Edit
 model: opus
 ---

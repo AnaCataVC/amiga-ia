@@ -1,6 +1,6 @@
 ---
 name: ami-audit-ui-consistency
-description: Use when reviewing existing or modified UI code on web, desktop, or mobile for design-token compliance, button hierarchy, interactive states, and icon duplication or semantic collisions. NOT for designing new UX (use ami-design-ux) or building mockups (use ami-prototype-ui).
+description: Use when reviewing UI code on web, desktop, or mobile for design-token compliance, button hierarchy, interactive states, and icon duplication or semantic collisions. NOT for designing UX (ami-design-ux) or building mockups (ami-prototype-ui).
 allowed-tools: Bash, Read, Grep, Edit, Write
 ---
 

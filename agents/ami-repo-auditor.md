@@ -1,6 +1,6 @@
 ---
 name: ami-repo-auditor
-description: Use for a deep repository-wide health audit combining technical debt, dependency, and code quality scans into one prioritized report without editing code. For a single dimension, use ami-scan-tech-debt, ami-analyze-dependencies, or ami-audit-quality directly.
+description: Use for a deep repository-wide health audit combining tech debt, dependency and code quality scans into one prioritized report, no edits. For a single dimension use ami-scan-tech-debt, ami-analyze-dependencies or ami-audit-quality.
 allowed-tools: Bash, Read, Grep, Glob, Agent, Skill
 model: opus
 ---

@@ -1,6 +1,6 @@
 ---
 name: ami-stress-test-idea
-description: Use when a technical proposal or architecture already exists and must be attacked before implementation — adversarial premortem exposing SPOFs, race conditions, cost explosions, and edge-case failures. NOT for drafting the plan (use ami-plan-feature) or picking between options (use the ami-expert-council agent).
+description: Use when a proposal or architecture exists and must be attacked before implementation — adversarial premortem on SPOFs, races, cost explosions, edge cases. NOT for drafting the plan (ami-plan-feature) or picking options (ami-expert-council).
 allowed-tools: Bash, Read, Grep, Glob, WebSearch, WebFetch, Write
 ---
 
