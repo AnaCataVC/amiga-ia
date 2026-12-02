@@ -1,5 +1,5 @@
 > **Created:** 2026-10-03
-> **Last Updated:** 2026-11-25
+> **Last Updated:** 2026-12-02
 
 
 # Cross-Platform Agent Tool Capabilities Matrix: Codex, Claude Code, and Antigravity / Gemini
@@ -52,15 +52,17 @@ Codex subagents are invoked through the Codex multi-agent runtime using the conf
   - `description`: (string, required) Trigger summary.
   - `tools`: **Must be formatted as a YAML sequence** (e.g., `tools: [write_to_file, replace_file_content, multi_replace_file_content, run_command, manage_task, view_file, grep_search, find_by_name, list_dir, search_web, read_url_content, invoke_subagent, send_message]`). The Antigravity Go language server unmarshals `tools` into a `[]string` slice (`Tools []string yaml:"tools,omitempty"`); passing a comma-separated scalar string causes YAML unmarshaling to fail and silently drops the agent from discovery and the UI selector.
   - `model`: Optional model specification (`inherit`, `flash`, `pro`, `flash_lite`).
-- **Default Permissions:** Read tools (`view_file`, `list_dir`, `grep_search`, `find_by_name`) and communication (`send_message`) are granted by default.
-- **Write Permissions:** Write tools (`write_to_file`, `replace_file_content`, `multi_replace_file_content`) are gated. Unless explicitly enumerated in `tools:` / `allowed-tools:`, subagents cannot modify the filesystem.
-- **Programmatic subagents:** Defined via `define_subagent` with explicit boolean flags: `enable_write_tools: true`, `enable_subagent_tools: true`, `enable_mcp_tools: true`.
+- **Officially documented frontmatter:** As verified on 2026-12-02, the official Antigravity docs show only the subagent frontmatter fields `tools`, `subagent` and `commandExecutionPolicy` (source: https://antigravity.google/docs/subagents.md). Everything below marked "observed" is not in the official docs.
+- **Nesting depth (official):** Antigravity documents a maximum subagent nesting depth of 10 levels (source: https://antigravity.google/docs/subagents.md).
+- **Default Permissions (observed behavior of agy v1.3.3, not in official docs):** Read tools (`view_file`, `list_dir`, `grep_search`, `find_by_name`) and communication (`send_message`) are granted by default.
+- **Write Permissions (observed behavior of agy v1.3.3, not in official docs):** Write tools (`write_to_file`, `replace_file_content`, `multi_replace_file_content`) are gated. Named subagents discovered from `agents/*.md` run read-only (see section 6).
+- **Programmatic subagents (observed behavior of agy v1.3.3, not in official docs):** Defined via `define_subagent` with boolean flags: `enable_write_tools: true`, `enable_subagent_tools: true`, `enable_mcp_tools: true`.
 
 ---
 
-## 4. Amiga IA Agent Capabilities Inventory (13 Agents)
+## 4. Amiga IA Agent Capabilities Inventory (12 Agents)
 
-### 4.1. Write-Enabled Agents (`WRITE_ENABLED_AGENTS` — 8 Agents)
+### 4.1. Write-Enabled Agents (`WRITE_MANDATORY_AGENTS` in `bin/setup.js` — 7 Agents)
 
 | Agent | Canonical `allowed-tools:` | Orchestration (`Agent`) | Codex TOML Sandbox | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
@@ -72,7 +74,7 @@ Codex subagents are invoked through the Codex multi-agent runtime using the conf
 | `ami-tech-lead` | `Bash, Read, Grep, WebSearch, WebFetch, Agent, Write, Edit` | Yes | Inherited (Workspace-Write) | Master greenfield/feature architecture and planning orchestrator |
 | `ami-ui-builder` | `Bash, Read, Grep, Edit, Write` | No (Leaf worker) | Inherited (Workspace-Write) | Interactive HTML5/Tailwind mockups, UI prototypes, and living specs |
 
-### 4.2. Read-Only Agents (`READ_ONLY_AGENTS` — 5 Agents)
+### 4.2. Read-Only Agents (`READ_ONLY_AGENTS` in `scripts/build-manifests.js` — 5 Agents)
 
 | Agent | Canonical `allowed-tools:` | Orchestration (`Agent`) | Codex TOML Sandbox | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
@@ -84,7 +86,7 @@ Codex subagents are invoked through the Codex multi-agent runtime using the conf
 
 ---
 
-## 5. Architectural Translation Strategy (Option B)
+## 5. Architectural Translation Strategy
 
 To guarantee portability without manual double-entry or breaking Claude Code frontmatter validation:
 1. **Canonical Capabilities Mapping:** Define a canonical mapping module (`adapters/capability_translator.js`).
@@ -96,13 +98,15 @@ To guarantee portability without manual double-entry or breaking Claude Code fro
 
 ## 6. Observed Runtime Behavior: Antigravity CLI `invoke_subagent` vs. Named Markdown Subagents
 
+> **Provenance:** Everything in this section, including the `enable_write_tools` / `enable_subagent_tools` parameters and the read-only behavior of named subagents, is observed behavior of agy v1.3.3, not in the official Antigravity docs (which document only the `tools`, `subagent` and `commandExecutionPolicy` frontmatter fields; verified 2026-12-02, https://antigravity.google/docs/subagents.md).
+
 ### 6.1. Empirical Diagnostics & Root Cause Analysis
 
 Detailed inspection of the Antigravity CLI binary (`agy.exe` v1.3.3) and cross-session subagent execution transcripts (over 110 recorded subagent invocations) reveals the exact operational mechanics of custom subagent tool resolution:
 
 1. **Native YAML Struct vs. Allowed-Tools Identifier:**
    - The Go runtime in `agy` maps agent frontmatter into `CustomAgentConfig` via the struct tag `Tools yaml:"tools,omitempty"`.
-   - Claude Code requires `allowed-tools:`, whereas Antigravity expects `tools:`.
+   - Claude Code agents read `tools:` (they ignore `allowed-tools:`); the installer translates the repository's canonical `allowed-tools:` key for them. Antigravity likewise expects `tools:`.
    - However, even when `tools: [run_command, write_to_file, ...]` is properly formatted in `~/.gemini/config/agents/*.md`, the `invoke_subagent` execution pathway in `agy` defaults named subagent types (`ami-*`) to a **read-only sandbox baseline**.
 
 2. **Default Tool Allocations on `invoke_subagent`:**
@@ -110,7 +114,7 @@ Detailed inspection of the Antigravity CLI binary (`agy.exe` v1.3.3) and cross-s
    | :--- | :--- | :--- |
    | `TypeName: 'self'` | `run_command`, `manage_task`, `write_to_file`, `replace_file_content`, `view_file`, `grep_search`, `search_web`, `read_url_content`, `invoke_subagent`, `send_message`, MCP | Full Read/Write & Shell Execution |
    | Dynamically registered via `define_subagent(enable_write_tools=true)` | `run_command`, `manage_task`, `write_to_file`, `replace_file_content`, `view_file`, `grep_search`, `search_web`, `read_url_content`, messaging, MCP | Full Read/Write & Shell Execution |
-   | Statically discovered named type (e.g. `ami-push-assistant`, `ami-release-manager`, `ami-cleanroom-builder`) | `view_file`, `search_web`, `read_url_content`, `manage_task`, `send_message`, MCP | Strictly Read-Only (no `run_command`, no write tools) |
+   | Statically discovered named type (e.g. `ami-release-manager`, `ami-cleanroom-builder`) | `view_file`, `search_web`, `read_url_content`, `manage_task`, `send_message`, MCP | Strictly Read-Only (no `run_command`, no write tools) |
 
 3. **Historical Continuity (Not a Version Regression):**
    - Transcripts across sessions establish that named `ami-*` agents never had native shell or write access in `agy`.
@@ -153,7 +157,7 @@ Delegate execution to a `self` subagent clone carrying the specific orchestrator
 ```
 
 ### Contrast with Anthropic Claude Code & OpenAI Codex
-- **Claude Code:** Strictly reads `tools:` (and `model:`) from `~/.claude/agents/*.md` (`translateFrontmatter(content, 'claude', { kind: 'agent' })`), while reading `allowed-tools:` from `~/.claude/skills/*/SKILL.md`. Named subagents invoked in Claude Code directly enforce their `tools:` allowlist (`Bash`, `Write`, `Edit`, or read-only subsets) without needing `define_subagent` or `self`.
+- **Claude Code:** Strictly reads `tools:` for agents (and `model:`) from `~/.claude/agents/*.md` (`translateFrontmatter(content, 'claude', { kind: 'agent' })`), while reading `allowed-tools:` from `~/.claude/skills/*/SKILL.md`. Named subagents invoked in Claude Code directly enforce their `tools:` allowlist (`Bash`, `Write`, `Edit`, or read-only subsets) without needing `define_subagent` or `self`.
 - **OpenAI Codex:** Custom subagents in `~/.codex/agents/*.toml` inherit the parent runtime environment configuration (with `sandbox_mode = "read-only"` emitted for read-only auditors/verifiers).
 
 ---
@@ -162,5 +166,5 @@ Delegate execution to a `self` subagent clone carrying the specific orchestrator
 
 To maintain maximum schema fidelity across platforms:
 1. `adapters/capability_translator.js` must translate canonical `allowed-tools:` into a YAML flow sequence `tools: [...]` for Antigravity installations so the Go language server's `[]string` unmarshaler loads every custom agent cleanly.
-2. `bin/setup.js` must register all 8 write-enabled agents (`ami-cleanroom-arbiter.md`, `ami-cleanroom-builder.md`, `ami-cleanroom-tester.md`, `ami-data-scientist.md`, `ami-doc-architect.md`, `ami-pr-publisher.md`, `ami-release-manager.md`, `ami-tech-lead.md`) in `WRITE_MANDATORY_AGENTS`, and all 8 delegating orchestrators (`ami-cleanroom-arbiter.md`, `ami-data-scientist.md`, `ami-doc-architect.md`, `ami-pr-publisher.md`, `ami-pr-reviewer.md`, `ami-push-assistant.md`, `ami-repo-auditor.md`, `ami-tech-lead.md`) in `AGENT_DELEGATION_MANDATORY_AGENTS`.
+2. `bin/setup.js` must register all 7 write-enabled agents (`ami-cleanroom-arbiter.md`, `ami-cleanroom-builder.md`, `ami-cleanroom-tester.md`, `ami-data-scientist.md`, `ami-release-manager.md`, `ami-tech-lead.md`, `ami-ui-builder.md`) in `WRITE_MANDATORY_AGENTS`, and all 5 delegating orchestrators (`ami-cleanroom-arbiter.md`, `ami-data-scientist.md`, `ami-pr-reviewer.md`, `ami-repo-auditor.md`, `ami-tech-lead.md`) in `AGENT_DELEGATION_MANDATORY_AGENTS`.
 

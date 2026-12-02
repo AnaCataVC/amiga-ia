@@ -4,6 +4,8 @@
 
 Especificación completa y matriz funcional de las **36 capacidades (12 subagentes autónomos y 24 skills declarativas)** incluidas en el ecosistema Amiga IA. Todas las capacidades se adhieren estrictamente al prefijo de espacio de nombres `ami-`.
 
+Las capacidades se distribuyen en packs definidos en `registry/packs.json`: `essential` (obligatorio), `cleanroom` (sección 2), `discovery` (`ami-discover-ai-agents`, `ami-discover-automations`), `data` y `ui`. Consulta la [Guía de la CLI e Instalación](cli-installation-guide.es.md) para elegir packs.
+
 ---
 
 ## 1. Orquestadores Maestros y Revisión de Código
@@ -46,7 +48,7 @@ Herramientas para auditar deuda técnica, gestionar registros de decisiones arqu
 | Componente | Tipo | Responsabilidad y Capacidades |
 |---|---|---|
 | **`ami-repo-auditor`** | Agente | Orquestador maestro que evalúa concurrentemente deuda técnica, higiene de dependencias y vulnerabilidades de seguridad en todos los módulos del repositorio. |
-| **`ami-release-manager`** | Agente | Orquestador central que calcula etiquetas de versión semántica, redacta notas de lanzamiento bilingües y automatiza publicaciones en GitHub Releases. |
+| **`ami-release-manager`** | Agente | Orquestador central que calcula etiquetas de versión semántica, redacta notas de lanzamiento en los idiomas que declara el repositorio y automatiza publicaciones en GitHub Releases. |
 | **`ami-discover-ai-agents`** | Skill | Audita repositorios para descubrir skills y subagentes de dominio, generando configuraciones nativas para Antigravity, Claude Code y Codex. |
 | **`ami-discover-automations`** | Skill | Escanea el repositorio en busca de pipelines de CI/CD, scripts de empaquetado y tareas de dominio, detectando oportunidades de automatización de alto ROI. |
 | **`ami-audit-quality`** | Skill | Inspecciona código modificado evaluando mantenibilidad, buenas prácticas de diseño modular, seguridad, consistencia de esquemas de datos y solidez estructural. |
@@ -54,7 +56,7 @@ Herramientas para auditar deuda técnica, gestionar registros de decisiones arqu
 | **`ami-analyze-dependencies`** | Skill | Audita la salud de las librerías del proyecto, detectando dependencias no utilizadas, desactualizadas, vulnerables o fantasma en manifiestos de paquetes. |
 | **`ami-manage-docs`** | Skill | Administrador integral de documentación y memoria. Diseña nueva documentación, sincroniza wikis con diffs de código, cosecha aprendizajes y poda notas obsoletas. |
 | **`ami-research-context`** | Skill | Investiga documentación externa y puntos de referencia actualizados, persistiendo hallazgos en `docs/external-references/` para evitar degradación de contexto. |
-| **`ami-prepare-release`** | Skill | Calcula etiquetas semánticas y redacta notas de lanzamiento bilingües (inglés y español) a partir del historial git en un flujo atómico previo al etiquetado. |
+| **`ami-prepare-release`** | Skill | Calcula etiquetas semánticas y redacta notas de lanzamiento a partir del historial git en un flujo atómico previo al etiquetado, en los idiomas que declara el repositorio (inglés si no declara ninguno). |
 | **`ami-debug-issue`** | Skill | Aplica un proceso de depuración sistemático y basado en evidencia, aislando la causa raíz sin suposiciones y redactando tests de regresión. |
 | **`ami-architect-project`** | Skill | Configura de forma interactiva la arquitectura inicial de proyectos, evaluando tecnologías, estructura de carpetas y documentación base bilingüe. |
 | **`ami-plan-feature`** | Skill | Flujo interactivo de planificación de características. Clarifica ambigüedades y propone alternativas arquitectónicas antes de redactar planes de implementación. |

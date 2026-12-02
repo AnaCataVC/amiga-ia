@@ -1,10 +1,19 @@
 > **Created:** 2026-06-26
-> **Last Updated:** 2026-06-26
+> **Last Updated:** 2026-12-02
 
 # Claude Code and Subagents Compatibility
 
 > [!IMPORTANT]
-> **Update (2026-07):** Claude Code now natively supports the `Agent` tool for spawning subagents (up to 5 levels deep). The `ami-expert-council` skill has been updated to reference both platforms' tools in its instructions. The core incompatibility documented below is now resolved.
+> **Update (2026-07):** Claude Code now natively supports the `Agent` tool for spawning subagents. The `ami-expert-council` skill has been updated to reference both platforms' tools in its instructions. The core incompatibility documented below is now resolved.
+
+## Nested Subagents (Claude Code)
+
+- **Supported by default, up to three layers below the main conversation.** At the depth limit, Claude Code withholds the `Agent` tool from every subagent except a fork, so the deepest subagent does its work itself.
+- **Configurable:** `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (env var, e.g. in `settings.json` `env`) sets the number of subagent layers below the main conversation; `1` turns nesting off.
+- **Per-agent control:** a subagent without a `tools:` field inherits the tool pool, including `Agent`. A subagent with a `tools:` list can spawn only if that list includes `Agent`; omitting it, or listing it in `disallowedTools`, blocks spawning.
+- **Naming:** the `Task` tool was renamed to `Agent` in Claude Code 2.1.63; `Task(...)` references still work as aliases.
+- **Sources:** https://code.claude.com/docs/en/sub-agents (sections "Let subagents spawn their own subagents" and "Available tools"); https://code.claude.com/docs/en/env-vars.
+- **Verified:** 2026-12-02
 
 ## Findings regarding `define_subagent` and `invoke_subagent`
 

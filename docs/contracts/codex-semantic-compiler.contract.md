@@ -69,16 +69,17 @@ The system consists of:
     - `sandbox_mode = "read-only"` MUST be emitted for the following read-only agent roles:
       - `ami-repo-auditor`
       - `ami-pr-reviewer`
-      - `ami-push-assistant`
       - `ami-expert-council`
+      - `ami-adversarial-verifier`
+      - `ami-change-validator`
     - `sandbox_mode` MUST NOT be emitted for agents that require file modification capabilities:
+      - `ami-cleanroom-arbiter`
       - `ami-cleanroom-builder`
       - `ami-cleanroom-tester`
       - `ami-data-scientist`
-      - `ami-doc-architect`
-      - `ami-pr-publisher`
       - `ami-release-manager`
       - `ami-tech-lead`
+      - `ami-ui-builder`
 
 ---
 
@@ -124,12 +125,12 @@ Canonical instructions in `skills/*/SKILL.md` and `agents/*.md` MUST NOT contain
 
 ### Scenario 4: Read-Only Sandbox Enforcement in Codex Agents
 - **Given** the generated agent files in `codex/agents/`
-- **When** inspecting `ami-repo-auditor.toml`, `ami-pr-reviewer.toml`, `ami-push-assistant.toml`, and `ami-expert-council.toml`
+- **When** inspecting `ami-repo-auditor.toml`, `ami-pr-reviewer.toml`, `ami-expert-council.toml`, `ami-adversarial-verifier.toml`, and `ami-change-validator.toml`
 - **Then** each file contains `sandbox_mode = "read-only"`.
 
 ### Scenario 5: Write-Enabled Agents Retain Sandbox Inheritance
 - **Given** the generated agent files in `codex/agents/`
-- **When** inspecting `ami-cleanroom-builder.toml`, `ami-cleanroom-tester.toml`, `ami-data-scientist.toml`, `ami-doc-architect.toml`, `ami-pr-publisher.toml`, `ami-release-manager.toml`, and `ami-tech-lead.toml`
+- **When** inspecting `ami-cleanroom-arbiter.toml`, `ami-cleanroom-builder.toml`, `ami-cleanroom-tester.toml`, `ami-data-scientist.toml`, `ami-release-manager.toml`, `ami-tech-lead.toml`, and `ami-ui-builder.toml`
 - **Then** none of these files contain `sandbox_mode = "read-only"`.
 
 ### Scenario 6: Skill Path Placeholders in Skill Bodies
@@ -138,7 +139,7 @@ Canonical instructions in `skills/*/SKILL.md` and `agents/*.md` MUST NOT contain
 - **Then** all such occurrences are replaced with `__AMIGA_CODEX_SKILLS_DIR__/<skill-name>/SKILL.md`.
 
 ### Scenario 7: TOML Syntax Validity
-- **Given** all 11 compiled `.toml` files in `codex/agents/`
+- **Given** all 12 compiled `.toml` files in `codex/agents/`
 - **When** validated against standard TOML structure (valid key-value pairs, valid multi-line string escaping, no unescaped control characters)
 - **Then** all files parse successfully without errors.
 

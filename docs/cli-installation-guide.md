@@ -32,9 +32,9 @@ ami list            # displays the ecosystem catalog and local assistant status
 | :--- | :--- | :--- |
 | `ami` | `amiga-ia-setup` | Opens the interactive setup wizard menu. |
 | `ami install` | - | Interactive assistant and pack configuration wizard. |
-| `ami list` | `ami ls` | Lists all Domain Packs (`essential`, `data`, `ui`), runtime extensions, capabilities, and installed assistants. |
-| `ami add <target>` | - | Activates an in-tree Domain Pack (`data`, `ui`) or installs an external Runtime Extension (`claude-mods`). |
-| `ami remove <target>`| `ami rm <target>`| Deactivates an optional Domain Pack (`data`, `ui`) or removes a Runtime Extension (`claude-mods`). |
+| `ami list` | `ami ls` | Lists all Domain Packs (`essential`, `cleanroom`, `discovery`, `data`, `ui`), runtime extensions, capabilities, and installed assistants. |
+| `ami add <target>` | - | Activates an in-tree Domain Pack (`data`, `ui`, `cleanroom`, `discovery`) or installs an external Runtime Extension (`claude-mods`). |
+| `ami remove <target>`| `ami rm <target>`| Deactivates an optional Domain Pack (`data`, `ui`, `cleanroom`, `discovery`) or removes a Runtime Extension (`claude-mods`). |
 | `ami doctor` | `ami --doctor` | Audits system health, version manifests, YAML frontmatter integrity, hooks, rules, and runtime extensions. |
 | `ami uninstall` | `ami u` | Cleanly purges Amiga IA capabilities, rules, and hook configurations from all assistants. |
 
@@ -48,7 +48,9 @@ Amiga IA organizes its **36 capabilities** (12 subagents and 24 declarative skil
 AMIGA IA Ecosystem
 │
 ├── In-Tree Domain Packs (Portable, Declarative Markdown Skills & Agents)
-│   ├── essential   (Core baseline: 11 agents, 20 skills — mandatory)
+│   ├── essential   (Core baseline: 7 agents, 16 skills — mandatory)
+│   ├── cleanroom   (Double-blind TDD: ami-orchestrate-cleanroom, ami-cleanroom-arbiter, ami-cleanroom-builder, ami-cleanroom-tester)
+│   ├── discovery   (ami-discover-ai-agents, ami-discover-automations)
 │   ├── data        (Analytics & SQL: ami-data-scientist, ami-optimize-sql, ami-build-dashboard)
 │   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency)
 │
@@ -73,6 +75,7 @@ ami remove data
 # Scope add/remove to some assistants only (claude, antigravity, codex):
 ami add data --assistants claude
 ami remove ui -a antigravity,codex
+ami remove cleanroom --assistants codex
 
 # Choose different packs per assistant at install time:
 amiga-ia-setup -a claude,antigravity -y --packs claude=essential,ui --packs antigravity=essential
@@ -81,7 +84,10 @@ amiga-ia-setup -a claude,antigravity -y --packs claude=essential,ui --packs anti
 Pack selection is stored per assistant in its install receipt. A later install without `--packs` keeps each assistant's previous selection, and an interactive install asks whether to use the same packs for every assistant. Some packs delegate to optional packs (`uses` in `registry/packs.json`). When one of those is not installed for an assistant, the installer prints a warning, and the delegating steps fall back to inline work.
 
 > [!IMPORTANT]
-> The `essential` pack provides foundational software engineering, testing, git hygiene, and cleanroom capabilities. It cannot be removed individually; use `ami uninstall` if you wish to detach Amiga IA completely.
+> The `essential` pack provides foundational software engineering, testing, git hygiene, review, release, and documentation capabilities. It is mandatory and cannot be removed individually; use `ami uninstall` if you wish to detach Amiga IA completely. Every other pack (`cleanroom`, `discovery`, `data`, `ui`) can be deselected per assistant, for example `--packs claude=essential,ui` or `ami remove cleanroom --assistants codex`.
+
+> [!NOTE]
+> `cleanroom` and `discovery` were split out of `essential`. Installs made before the split keep both selected until you remove them.
 
 ### Managing Claude Code Runtime Extensions (`ami add claude-mods`)
 
@@ -115,7 +121,7 @@ The diagnostic tool asserts:
 1. **Version Parity:** Asserts that all installed environments match the executing package version.
 2. **Registry Updates:** Checks NPM registry for newer package releases.
 3. **Plugin Integrity (Antigravity):** Confirms `~/.gemini/config/plugins/amiga-ia` manifests, assets, and icons exist.
-4. **Frontmatter Integrity:** Scans all 26 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
+4. **Frontmatter Integrity:** Scans all 24 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
 5. **Hooks Syntax & Safety:** Validates `settings.json` and `hooks.json` syntax across platforms, alerting on shell mismatches (e.g. bash hooks on Windows).
 6. **Rules Ingestion:** Checks delimited blocks in `CLAUDE.md`, `AGENTS.md`, and `rules/ami-rules.md`.
 7. **Runtime Extensions (Claude Code):** Audits installed mods in `~/.claude/mods/`.

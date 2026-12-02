@@ -17,6 +17,8 @@ We required an architectural paradigm that enables parallel execution and backgr
 We decided to establish a strict division of labor between **Declarative Procedural Skills** and **Multi-Skill Orchestrator Agents**, governed by four core operational principles:
 
 ### 1. Pure Skill Boundaries (No Embedded Subagent Spawning)
+> Superseded by [ADR-026](026-skills-may-fan-out-from-the-main-session.md): skills may fan out from the main session under the conditions stated there.
+
 Skills (`skills/*/SKILL.md`) serve exclusively as declarative procedural knowledge recipes and single sources of truth for domain logic. They MUST NOT embed hardcoded instructions to invoke subagents (`invoke_subagent`, `define_subagent`, or background worker forks). Keeping skills devoid of orchestration logic preserves their domain agility, low token consumption, and seamless compatibility with interactive, step-by-step chat workflows.
 
 ### 2. Capability Discovery (Local Repository Prioritization)

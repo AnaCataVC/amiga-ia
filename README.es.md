@@ -66,7 +66,7 @@ ami doctor
 
 > 💡 **Hooks Multi-Motor y Guardrails:** Claude Code admite recordatorios preventivos y bloqueos de seguridad que se integran limpiamente en `~/.claude/settings.json` (con respaldo automático en `~/.claude/settings.json.amiga-backup`). Google Antigravity ejecuta de forma nativa su pipeline de planificación atómica y reglas declarativas vía `rules/ami-rules.md`. OpenAI Codex admite hooks de ciclo de vida no bloqueantes en `~/.codex/hooks.json`.
 >
-> 📖 Para el uso detallado de comandos de la CLI, paquetes de dominio (`ami add data`, `ami add ui`) y extensiones para Claude Code (`ami add claude-mods`), consulta la [Guía de Uso e Instalación de la CLI](docs/cli-installation-guide.es.md) ([English](docs/cli-installation-guide.md)).
+> 📖 Para el uso detallado de comandos de la CLI, paquetes de dominio (`essential` es obligatorio; `ami add data`, `ami add ui`, `ami add cleanroom`, `ami add discovery`) y extensiones para Claude Code (`ami add claude-mods`), consulta la [Guía de Uso e Instalación de la CLI](docs/cli-installation-guide.es.md) ([English](docs/cli-installation-guide.md)).
 
 #### 2.1 Directorios Multi-Ecosistema Configurados
 Al ejecutar `amiga-ia-setup`, el asistente estructura de forma segura las siguientes configuraciones en el directorio de usuario:
