@@ -122,7 +122,7 @@ elif [ "$event" = "PostToolUse" ]; then
   # Fast in-memory extraction (Zero-Spawn). new_string also matches MultiEdit edits[]; new_source covers NotebookEdit.
   added=$(echo "$input" | sed -n 's/.*"\(Replacement\|new_str\|new_string\|Content\|content\|patch\|new_source\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
 
-  file=$(echo "$input" | sed -n 's/.*"\(file_path\|Path\|TargetFile\|AbsolutePath\|target_file\|path\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
+  file=$(echo "$input" | sed -n 's/.*"\(file_path\|notebook_path\|Path\|TargetFile\|AbsolutePath\|target_file\|path\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
 
   if [ -z "$added" ] && [ -n "$file" ] && [ -f "$file" ]; then
     if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then

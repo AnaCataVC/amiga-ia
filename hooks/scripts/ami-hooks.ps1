@@ -134,6 +134,7 @@ try {
             }
 
             if ($null -ne $toolArgs.file_path) { $file = [string]$toolArgs.file_path }
+            elseif ($null -ne $toolArgs.notebook_path) { $file = [string]$toolArgs.notebook_path }
             elseif ($null -ne $toolArgs.Path) { $file = [string]$toolArgs.Path }
             elseif ($null -ne $toolArgs.TargetFile) { $file = [string]$toolArgs.TargetFile }
             elseif ($null -ne $toolArgs.AbsolutePath) { $file = [string]$toolArgs.AbsolutePath }
@@ -157,7 +158,7 @@ try {
             }
         }
 
-        if (-not $file -and ($rawInput -match '"(?:file_path|Path|TargetFile|AbsolutePath|target_file|path)"\s*:\s*"([^"]*)"')) {
+        if (-not $file -and ($rawInput -match '"(?:file_path|notebook_path|Path|TargetFile|AbsolutePath|target_file|path)"\s*:\s*"([^"]*)"')) {
             $file = $Matches[1]
         }
 
