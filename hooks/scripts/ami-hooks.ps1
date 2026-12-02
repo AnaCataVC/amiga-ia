@@ -5,8 +5,22 @@
 param (
     [Parameter(Mandatory = $true)]
     [ValidateSet('PreToolUse', 'PostToolUse')]
-    [string]$Event
+    [string]$Event,
+
+    # Claude Code reads stdout JSON (hookSpecificOutput.additionalContext) and ignores stderr on exit 0;
+    # Antigravity reads advisories from stderr. 'auto' treats a payload with a string hook_event_name
+    # and no toolCall as Claude Code.
+    [ValidateSet('claude', 'antigravity', 'auto')]
+    [string]$Platform = 'auto'
 )
+
+$script:claudeMode = ($Platform -eq 'claude')
+$script:advisories = [System.Collections.Generic.List[string]]::new()
+
+function Add-Advisory([string]$Message) {
+    if ($script:claudeMode) { $script:advisories.Add($Message) }
+    else { [Console]::Error.WriteLine($Message) }
+}
 
 try {
     $rawInput = [Console]::In.ReadToEnd()
@@ -19,6 +33,10 @@ try {
         $payload = $rawInput | ConvertFrom-Json -ErrorAction SilentlyContinue
     } catch {
         # Fallback to raw string evaluation if JSON parsing fails
+    }
+
+    if ($Platform -eq 'auto' -and $null -ne $payload) {
+        $script:claudeMode = ($payload.hook_event_name -is [string]) -and ($null -eq $payload.toolCall)
     }
 
     if ($Event -eq 'PreToolUse') {
@@ -39,7 +57,7 @@ try {
 
         # 1. Blocking-wait guard
         if ($cmd -match '^\s*sleep\s+\d+' -or $cmd -match '\bgh\s+run\s+watch\b' -or $cmd -match '\bdocker\s+compose\s+up\b(?!\s.*-d\b)') {
-            [Console]::Error.WriteLine('Notice: Blocking command detected. Consider running in background or using subagent orchestration to keep the session responsive.')
+            Add-Advisory 'Notice: Blocking command detected. Consider running in background or using subagent orchestration to keep the session responsive.'
         }
 
         # 2. Secret and path checks on commit/push
@@ -95,13 +113,13 @@ try {
 
         # Reminders for conventional skills
         if ($cmd -match '\bgit\s+commit\b') {
-            [Console]::Error.WriteLine('Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting.')
+            Add-Advisory 'Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting.'
         }
         if ($cmd -match '\bgit\s+push\b') {
-            [Console]::Error.WriteLine('Reminder: Run ami-ship-change (with ami-change-validator) before pushing code.')
+            Add-Advisory 'Reminder: Run ami-ship-change (with ami-change-validator) before pushing code.'
         }
         if ($cmd -match '\bgh\s+pr\s+create\b') {
-            [Console]::Error.WriteLine('Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR.')
+            Add-Advisory 'Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR.'
         }
     }
     elseif ($Event -eq 'PostToolUse') {
@@ -129,8 +147,13 @@ try {
             elseif ($toolArgs.Content) { $inMemoryContent = [string]$toolArgs.Content }
             elseif ($toolArgs.content) { $inMemoryContent = [string]$toolArgs.content }
             elseif ($toolArgs.patch) { $inMemoryContent = [string]$toolArgs.patch }
+            # new_source covers Claude Code's NotebookEdit.
+            elseif ($toolArgs.new_source) { $inMemoryContent = [string]$toolArgs.new_source }
             elseif ($null -ne $toolArgs.edits -and $toolArgs.edits -is [System.Collections.IEnumerable]) {
-                $inMemoryContent = ($toolArgs.edits | ForEach-Object { $_.new_text -or $_.replacement -or $_.Replacement }) -join "`n"
+                # new_string covers Claude Code's MultiEdit; -or would collapse the text to a boolean.
+                $inMemoryContent = ($toolArgs.edits | ForEach-Object {
+                    @($_.new_text, $_.new_string, $_.replacement, $_.Replacement) | Where-Object { $_ } | Select-Object -First 1
+                }) -join "`n"
             }
         }
 
@@ -154,11 +177,17 @@ try {
 
         if ($added -match 'console\.log|debugger|TODO|FIXME') {
             $targetLabel = if ($file) { "in modified lines of $file" } else { "in recent tool modifications" }
-            [Console]::Error.WriteLine("Warning: Detected debug statements or TODOs $targetLabel. Review before commit.")
+            Add-Advisory "Warning: Detected debug statements or TODOs $targetLabel. Review before commit."
         }
     }
 } catch {
     # Ensure hook never breaks tool execution due to internal unexpected errors
+}
+
+# No decision field in Claude mode: a PreToolUse decision would override Claude Code's own permission prompt.
+if ($script:claudeMode -and $script:advisories.Count -gt 0) {
+    $output = @{ hookSpecificOutput = @{ hookEventName = $Event; additionalContext = ($script:advisories -join "`n") } }
+    [Console]::Out.WriteLine(($output | ConvertTo-Json -Compress -Depth 5))
 }
 
 exit 0

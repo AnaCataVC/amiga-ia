@@ -2,24 +2,24 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|run_command",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "shell": "pwsh",
-            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"./hooks/scripts/ami-hooks.ps1\" -Event PreToolUse"
+            "command": "pwsh",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "./hooks/scripts/ami-hooks.ps1", "-Event", "PreToolUse", "-Platform", "claude"]
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "matcher": "Edit|MultiEdit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "shell": "pwsh",
-            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"./hooks/scripts/ami-hooks.ps1\" -Event PostToolUse"
+            "command": "pwsh",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "./hooks/scripts/ami-hooks.ps1", "-Event", "PostToolUse", "-Platform", "claude"]
           }
         ]
       }

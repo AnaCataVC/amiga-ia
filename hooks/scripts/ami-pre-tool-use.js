@@ -1,17 +1,50 @@
 const { execSync } = require('child_process');
 
+// Platform contract: Claude Code reads stdout JSON (hookSpecificOutput.additionalContext) and ignores
+// stderr on exit 0; Antigravity requires a stdout decision object and reads advisories from stderr.
+// The installer passes --platform explicitly; without it, a payload carrying a string hook_event_name
+// and no toolCall is treated as Claude Code.
+function readPlatformFlag(argv) {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--platform') return argv[i + 1] || '';
+    if (argv[i].startsWith('--platform=')) return argv[i].slice('--platform='.length);
+  }
+  return '';
+}
+
+function isClaudePayload(input) {
+  return Boolean(input) && typeof input.hook_event_name === 'string' && !input.toolCall;
+}
+
+const platformFlag = readPlatformFlag(process.argv.slice(2));
+const advisories = [];
+let claudeMode = platformFlag === 'claude';
+
+function advise(message) {
+  if (claudeMode) advisories.push(message);
+  else console.error(message);
+}
+
+function block(stderrMessage, reason) {
+  console.error(stderrMessage);
+  // Claude Code takes the denial reason from stderr on exit 2; a stdout decision is only for Antigravity.
+  if (!claudeMode) console.log(JSON.stringify({ decision: 'block', reason }));
+  process.exit(2);
+}
+
 const chunks = [];
 process.stdin.on('data', chunk => chunks.push(chunk));
 process.stdin.on('end', () => {
   try {
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (!platformFlag) claudeMode = isClaudePayload(input);
     const toolArgs = input.toolCall?.args || input.tool_input || input;
     const command = toolArgs.command || toolArgs.CommandLine || toolArgs.command_line || '';
 
     if (command) {
       // 1. Blocking-wait notice
       if (/^\s*sleep\s+\d+|\bgh\s+run\s+watch\b|\bdocker\s+compose\s+up\b(?!\s.*-d\b)/.test(command)) {
-        console.error('Notice: Blocking command detected. Consider running in background or using subagent orchestration.');
+        advise('Notice: Blocking command detected. Consider running in background or using subagent orchestration.');
       }
 
       // 2. Secret and path check on commit/push
@@ -47,9 +80,10 @@ process.stdin.on('end', () => {
               if (secretAllowlist.test(line)) continue;
               for (const pat of secretPatterns) {
                 if (pat.test(line)) {
-                  console.error(`SECURITY BLOCK: Potential secret detected in git diff: ${pat}. Bypass with 'pragma: allowlist secret' if intentional.`);
-                  console.log(JSON.stringify({ decision: 'block', reason: 'Security policy violation: detected credential in diff.' }));
-                  process.exit(2);
+                  block(
+                    `SECURITY BLOCK: Potential secret detected in git diff: ${pat}. Bypass with 'pragma: allowlist secret' if intentional.`,
+                    'Security policy violation: detected credential in diff.'
+                  );
                 }
               }
             }
@@ -59,9 +93,10 @@ process.stdin.on('end', () => {
             for (const line of addedLines) {
               if (pathAllowlist.test(line)) continue;
               if (pathPattern.test(line)) {
-                console.error("PATH PRIVACY BLOCK: Absolute local machine path detected in git diff. Use relative paths or bypass with 'pragma: allowlist path'.");
-                console.log(JSON.stringify({ decision: 'block', reason: 'Privacy policy violation: detected local absolute path in diff.' }));
-                process.exit(2);
+                block(
+                  "PATH PRIVACY BLOCK: Absolute local machine path detected in git diff. Use relative paths or bypass with 'pragma: allowlist path'.",
+                  'Privacy policy violation: detected local absolute path in diff.'
+                );
               }
             }
           }
@@ -69,18 +104,25 @@ process.stdin.on('end', () => {
       }
 
       if (command.includes('git commit')) {
-        console.error('Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting.');
+        advise('Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting.');
       }
       if (command.includes('git push')) {
-        console.error('Reminder: Run ami-ship-change (with ami-change-validator) before pushing code.');
+        advise('Reminder: Run ami-ship-change (with ami-change-validator) before pushing code.');
       }
       if (command.includes('gh pr create')) {
-        console.error('Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR.');
+        advise('Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR.');
       }
     }
   } catch { /* Don't block on parse errors */ }
   finally {
-    console.log(JSON.stringify({ decision: 'allow' }));
+    if (claudeMode) {
+      // No decision field: a PreToolUse decision would override Claude Code's own permission prompt.
+      if (advisories.length > 0) {
+        console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: advisories.join('\n') } }));
+      }
+    } else {
+      console.log(JSON.stringify({ decision: 'allow' }));
+    }
     process.exit(0);
   }
 });

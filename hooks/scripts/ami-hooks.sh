@@ -2,12 +2,24 @@
 # ami-hooks.sh
 # Unified execution hook script for Google Antigravity and Claude Code environments on POSIX (macOS/Linux).
 
+# Claude Code reads stdout JSON (hookSpecificOutput.additionalContext) and ignores stderr on exit 0;
+# Antigravity reads advisories from stderr. Without --platform, a payload with a string
+# hook_event_name and no toolCall is treated as Claude Code.
 event=""
+platform="auto"
 while [[ $# -gt 0 ]]; do
   case $1 in
     -e|--event)
       event="$2"
       shift 2
+      ;;
+    --platform)
+      platform="$2"
+      shift 2
+      ;;
+    --platform=*)
+      platform="${1#--platform=}"
+      shift
       ;;
     PreToolUse|PostToolUse)
       event="$1"
@@ -29,10 +41,43 @@ if [ -z "$input" ]; then
   exit 0
 fi
 
+claude_mode=0
+if [ "$platform" = "claude" ]; then
+  claude_mode=1
+elif [ "$platform" = "auto" ]; then
+  if echo "$input" | grep -E -q '"hook_event_name"[[:space:]]*:[[:space:]]*"' && ! echo "$input" | grep -q '"toolCall"'; then
+    claude_mode=1
+  fi
+fi
+
+advisories=""
+advise() {
+  if [ "$claude_mode" = "1" ]; then
+    if [ -n "$advisories" ]; then
+      advisories="$advisories"$'\n'"$1"
+    else
+      advisories="$1"
+    fi
+  else
+    echo "$1" >&2
+  fi
+}
+
+# Minimal JSON string escape in pure bash: the hook must not depend on node or jq.
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\t'/\\t}"
+  s="${s//$'\r'/\\r}"
+  printf '%s' "$s"
+}
+
 if [ "$event" = "PreToolUse" ]; then
   # 1. Blocking wait detection
   if echo "$input" | grep -E -q '(sleep [0-9]+|gh run watch|docker compose up( |$))'; then
-    echo "Notice: Blocking command detected. Consider running in background or using subagent orchestration." >&2
+    advise "Notice: Blocking command detected. Consider running in background or using subagent orchestration."
   fi
 
   # 2. Secret and path check on commit/push
@@ -65,17 +110,17 @@ if [ "$event" = "PreToolUse" ]; then
 
   # Reminders for conventional skills
   if echo "$input" | grep -E -q "(git commit|git-commit)"; then
-    echo "Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting." >&2
+    advise "Reminder: Use ami-ship-change (commit-only mode) for proper commit formatting."
   fi
   if echo "$input" | grep -E -q "(git push|git-push)"; then
-    echo "Reminder: Run ami-ship-change (with ami-change-validator) before pushing code." >&2
+    advise "Reminder: Run ami-ship-change (with ami-change-validator) before pushing code."
   fi
   if echo "$input" | grep -E -q "gh pr create"; then
-    echo "Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR." >&2
+    advise "Reminder: Run ami-ship-change (pr mode) or ami-detect-pr-conflicts before creating a PR."
   fi
 elif [ "$event" = "PostToolUse" ]; then
-  # Fast in-memory extraction (Zero-Spawn)
-  added=$(echo "$input" | sed -n 's/.*"\(Replacement\|new_str\|new_string\|Content\|content\|patch\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
+  # Fast in-memory extraction (Zero-Spawn). new_string also matches MultiEdit edits[]; new_source covers NotebookEdit.
+  added=$(echo "$input" | sed -n 's/.*"\(Replacement\|new_str\|new_string\|Content\|content\|patch\|new_source\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
 
   file=$(echo "$input" | sed -n 's/.*"\(file_path\|Path\|TargetFile\|AbsolutePath\|target_file\|path\)":[[:space:]]*"\([^"]*\)".*/\2/p' | head -n 1)
 
@@ -90,12 +135,17 @@ elif [ "$event" = "PostToolUse" ]; then
   if [ -n "$added" ]; then
     if echo "$added" | grep -E -q "console\.log|debugger|TODO|FIXME"; then
       if [ -n "$file" ]; then
-        echo "Warning: Detected debug statements or TODOs in modified lines of $file. Review before commit." >&2
+        advise "Warning: Detected debug statements or TODOs in modified lines of $file. Review before commit."
       else
-        echo "Warning: Detected debug statements or TODOs in recent tool modifications. Review before commit." >&2
+        advise "Warning: Detected debug statements or TODOs in recent tool modifications. Review before commit."
       fi
     fi
   fi
+fi
+
+# No decision field in Claude mode: a PreToolUse decision would override Claude Code's own permission prompt.
+if [ "$claude_mode" = "1" ] && [ -n "$advisories" ]; then
+  printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$(json_escape "$event")" "$(json_escape "$advisories")"
 fi
 
 exit 0
