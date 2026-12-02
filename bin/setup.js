@@ -20,10 +20,10 @@ const sourceCodexAgentsDir = path.join(__dirname, '../codex/agents');
 const sourceRulesDir = path.join(__dirname, '../rules');
 const sourceSettingsPath = path.join(__dirname, '../hooks.json');
 const { translateFrontmatter, hasWriteCapabilities, hasAgentCapabilities } = require('../adapters/capability_translator');
-const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities } = require('../src/core/registry');
+const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getDefaultPacks, getMissingPackUses } = require('../src/core/registry');
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
-const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles } = require('../src/core/installer');
+const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles, getOwnedAmigaNames } = require('../src/core/installer');
 
 function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
   if (!fs.existsSync(src)) return;
@@ -44,6 +44,9 @@ function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
       if (targetEnv === 'claude') {
         content = content.replace(/\.gemini\/agents\//g, '.claude/agents/');
         content = translateFrontmatter(content, 'claude', { kind });
+        if (options.claudeSkillsDir) {
+          content = resolveInstalledSkillReferences(content, options.claudeSkillsDir);
+        }
       } else if (targetEnv === 'antigravity' || targetEnv === 'gemini') {
         content = translateFrontmatter(content, 'antigravity', { kind });
       } else if (targetEnv === 'codex') {
@@ -66,7 +69,18 @@ function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
   }
 }
 
-function cleanOrphanedFiles(src, dest, isRoot = true) {
+// Source prompts reference sibling skills by repo-relative path (`skills/ami-x/SKILL.md`), which
+// does not exist from the user's working directory once installed. Point them at the installed copy,
+// mirroring what the Codex build does with its own skills directory.
+function resolveInstalledSkillReferences(content, skillsDir) {
+  const base = skillsDir.replace(/\\/g, '/').replace(/\/+$/, '');
+  return content.replace(
+    /(^|[^\w.\/~-])(?:~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g,
+    (_, lead, skillName) => `${lead}${base}/${skillName}/SKILL.md`
+  );
+}
+
+function cleanOrphanedFiles(src, dest, isRoot = true, ownedNames = null) {
   if (!fs.existsSync(dest)) return;
   if (fs.statSync(dest).isDirectory()) {
     fs.readdirSync(dest).forEach(function(childItemName) {
@@ -75,6 +89,9 @@ function cleanOrphanedFiles(src, dest, isRoot = true) {
       if (!fs.existsSync(srcPath)) {
         if (isRoot && !childItemName.startsWith('ami-')) {
           return; // Skip deleting user's personal skills or agents
+        }
+        if (isRoot && ownedNames && !ownedNames.has(childItemName.replace(/\.(md|toml)$/, ''))) {
+          return; // An ami- name Amiga never shipped is the user's own
         }
         if (fs.statSync(destPath).isDirectory()) {
           fs.rmSync(destPath, { recursive: true, force: true });
@@ -103,25 +120,76 @@ function deleteMatchingFiles(src, dest, isRoot = true) {
   }
 }
 
-// Substrings that identify hook entries written by any Amiga IA version (current and legacy).
+// Substrings that identify a hook entry written by any Amiga IA version. They are matched against a
+// single entry's command and args, never the whole matcher group, so a user hook that merely shares a
+// group or mentions a common word (TODO, a tool-args variable) is never removed.
 const AMIGA_HOOK_SIGNATURES = [
-  '$CLAUDE_TOOL_ARGS',
+  // Script files installed by the current and previous installers.
+  'ami-pre-tool-use.js',
+  'ami-post-tool-use.js',
+  'ami-codex-pre-tool-use.js',
+  'ami-codex-post-tool-use.js',
+  'ami-session-start.js',
+  'ami-hooks.ps1',
+  'ami-hooks.sh',
+  // Inline commands written by legacy installers.
   'commit-assistant',
   'push-assistant',
   'ami-pr-publisher',
+  'Run pr-publisher agent first',
+  'ami-pr-conflict-detector',
   'ami-ship-change',
   'ami-change-validator',
   'ami-pr-reviewer',
   'ami-detect-pr-conflicts',
   'docs/coding-sessions',
-  'debugger|TODO|FIXME',
-  'ami-session-start',
-  'ami-codex-pre-tool-use',
-  'ami-codex-post-tool-use',
-  'ami-pre-tool-use',
-  'ami-post-tool-use',
-  'ami-hooks'
+  'Detected debug statements or TODOs'
 ];
+
+const CLAUDE_COMMAND_MATCHER = 'Bash|PowerShell';
+const CLAUDE_EDIT_MATCHER = 'Edit|MultiEdit|Write|NotebookEdit';
+
+function isAmigaHookEntry(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  const parts = [entry.command, ...(Array.isArray(entry.args) ? entry.args : [])];
+  const text = parts.filter(part => typeof part === 'string').join(' ').replace(/\\/g, '/');
+  return AMIGA_HOOK_SIGNATURES.some(sig => text.includes(sig));
+}
+
+// Removes Amiga entries in place and drops matcher groups left empty. Returns how many entries went.
+function stripAmigaHooks(hooksByEvent) {
+  let removed = 0;
+  for (const event of Object.keys(hooksByEvent)) {
+    if (!Array.isArray(hooksByEvent[event])) continue;
+    hooksByEvent[event] = hooksByEvent[event].filter(group => {
+      if (!group) return true;
+      // The first installers wrote flat entries (matcher and command side by side, no hooks array).
+      if (!Array.isArray(group.hooks)) {
+        if (!isAmigaHookEntry(group)) return true;
+        removed++;
+        return false;
+      }
+      const kept = group.hooks.filter(entry => !isAmigaHookEntry(entry));
+      removed += group.hooks.length - kept.length;
+      if (kept.length === group.hooks.length) return true;
+      group.hooks = kept;
+      return kept.length > 0;
+    });
+    if (hooksByEvent[event].length === 0) {
+      delete hooksByEvent[event];
+    }
+  }
+  return removed;
+}
+
+// settings.json holds the user's whole Claude Code configuration; a crash mid-write must not truncate it.
+// Resolving symlinks first keeps a settings.json linked from a dotfiles repo linked.
+function writeJsonAtomic(targetPath, data) {
+  const realTarget = fs.existsSync(targetPath) ? fs.realpathSync(targetPath) : targetPath;
+  const tmpPath = path.join(path.dirname(realTarget), `.${path.basename(realTarget)}.amiga-tmp`);
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2));
+  fs.renameSync(tmpPath, realTarget);
+}
 
 function mergeSettings(targetPath, sourcePath, options = {}) {
   let targetData = {};
@@ -139,20 +207,7 @@ function mergeSettings(targetPath, sourcePath, options = {}) {
 
   if (!targetData.hooks) targetData.hooks = {};
 
-  let cleanedCount = 0;
-
-  for (const event of Object.keys(targetData.hooks || {})) {
-    const initialLen = targetData.hooks[event].length;
-    targetData.hooks[event] = targetData.hooks[event].filter(existingHook => {
-      const cmdString = JSON.stringify(existingHook);
-      const isAmigaHook = AMIGA_HOOK_SIGNATURES.some(sig => cmdString.includes(sig));
-      return !isAmigaHook;
-    });
-    cleanedCount += (initialLen - targetData.hooks[event].length);
-    if (targetData.hooks[event].length === 0) {
-      delete targetData.hooks[event];
-    }
-  }
+  const cleanedCount = stripAmigaHooks(targetData.hooks);
 
   for (const [event, newHooks] of Object.entries(sourceData.hooks || {})) {
     if (!targetData.hooks[event]) {
@@ -163,7 +218,7 @@ function mergeSettings(targetPath, sourcePath, options = {}) {
     }
   }
 
-  fs.writeFileSync(targetPath, JSON.stringify(targetData, null, 2));
+  writeJsonAtomic(targetPath, targetData);
   if (cleanedCount > 0) {
     console.log(`🧹 Cleaned ${cleanedCount} obsolete/duplicate Amiga IA hook(s).`);
   }
@@ -176,24 +231,11 @@ function removeAmigaHooks(targetPath) {
     const targetData = JSON.parse(fs.readFileSync(targetPath, 'utf8').replace(/^\uFEFF/, ''));
     if (!targetData.hooks) return false;
 
-    let cleanedCount = 0;
-    for (const event of Object.keys(targetData.hooks)) {
-      if (!Array.isArray(targetData.hooks[event])) continue;
-      const initialLen = targetData.hooks[event].length;
-      targetData.hooks[event] = targetData.hooks[event].filter(existingHook => {
-        const cmdString = JSON.stringify(existingHook);
-        const isAmigaHook = AMIGA_HOOK_SIGNATURES.some(sig => cmdString.includes(sig));
-        return !isAmigaHook;
-      });
-      cleanedCount += (initialLen - targetData.hooks[event].length);
-      if (targetData.hooks[event].length === 0) {
-        delete targetData.hooks[event];
-      }
-    }
+    const cleanedCount = stripAmigaHooks(targetData.hooks);
     if (Object.keys(targetData.hooks).length === 0) {
       delete targetData.hooks;
     }
-    fs.writeFileSync(targetPath, JSON.stringify(targetData, null, 2));
+    writeJsonAtomic(targetPath, targetData);
     return cleanedCount > 0;
   } catch (e) {
     console.error(`Could not remove Amiga IA hooks from ${targetPath}: ${e.message}`);
@@ -222,7 +264,7 @@ function mergeMarkdownBlock(filePath, blockContent, blockId = 'AMIGA_IA_RULES') 
 
     let newContent = '';
     if (regex.test(normalizedContent)) {
-      newContent = normalizedContent.replace(regex, formattedBlock);
+      newContent = normalizedContent.replace(regex, () => formattedBlock);
     } else {
       newContent = normalizedContent.trim() ? `${normalizedContent.trim()}\n\n${formattedBlock}\n` : `${formattedBlock}\n`;
     }
@@ -283,14 +325,18 @@ function installNodeHooks(targetDir, settingsPath, options = {}) {
   console.log(`✅ Hook scripts copied to ${hooksDir}`);
 
   const isAntigravity = options.targetEnv === 'antigravity' || (options.targetEnv !== 'claude' && (path.basename(settingsPath) === 'hooks.json' || (typeof geminiDir !== 'undefined' && targetDir === geminiDir)));
-  const nodeCmd = (script) => isAntigravity
-    ? `node ./hooks/${script}`
-    : `node "${path.join(hooksDir, script).replace(/\\/g, '/')}"`;
+
+  // Antigravity runs hooks from the hooks.json folder and needs unquoted relative paths.
+  // Claude Code gets exec form (command + args): no shell, so no quoting or path-escaping issues,
+  // and an explicit platform flag so the scripts answer in Claude's hookSpecificOutput format.
+  const hookEntry = (script) => isAntigravity
+    ? { type: 'command', command: `node ./hooks/${script}` }
+    : { type: 'command', command: 'node', args: [path.join(hooksDir, script).replace(/\\/g, '/'), '--platform', 'claude'] };
 
   const hooksConfig = {
     hooks: {
-      PreToolUse: [{ matcher: 'Bash|PowerShell|run_command', hooks: [{ type: 'command', command: nodeCmd('ami-pre-tool-use.js') }] }],
-      PostToolUse: [{ matcher: 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content', hooks: [{ type: 'command', command: nodeCmd('ami-post-tool-use.js') }] }]
+      PreToolUse: [{ matcher: isAntigravity ? 'Bash|PowerShell|run_command' : CLAUDE_COMMAND_MATCHER, hooks: [hookEntry('ami-pre-tool-use.js')] }],
+      PostToolUse: [{ matcher: isAntigravity ? 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content' : CLAUDE_EDIT_MATCHER, hooks: [hookEntry('ami-post-tool-use.js')] }]
     }
   };
 
@@ -338,11 +384,18 @@ function installPwshHooks(targetDir, settingsPath, options = {}) {
   }
   console.log(`✅ PowerShell hook script copied to ${hooksDir}`);
 
-  const pwshCmd = (event) => `pwsh -NoProfile -ExecutionPolicy Bypass -File "${path.join(hooksDir, 'ami-hooks.ps1').replace(/\\/g, '/')}" -Event ${event}`;
+  // Exec form launches pwsh.exe directly; Claude Code's `shell` field only accepts bash or powershell
+  // and is ignored when args is set.
+  const scriptPath = path.join(hooksDir, 'ami-hooks.ps1').replace(/\\/g, '/');
+  const pwshEntry = (event) => ({
+    type: 'command',
+    command: 'pwsh',
+    args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Event', event, '-Platform', 'claude']
+  });
   const hooksConfig = {
     hooks: {
-      PreToolUse: [{ matcher: 'Bash|PowerShell|run_command', hooks: [{ type: 'command', shell: 'pwsh', command: pwshCmd('PreToolUse') }] }],
-      PostToolUse: [{ matcher: 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content', hooks: [{ type: 'command', shell: 'pwsh', command: pwshCmd('PostToolUse') }] }]
+      PreToolUse: [{ matcher: CLAUDE_COMMAND_MATCHER, hooks: [pwshEntry('PreToolUse')] }],
+      PostToolUse: [{ matcher: CLAUDE_EDIT_MATCHER, hooks: [pwshEntry('PostToolUse')] }]
     }
   };
 
@@ -366,11 +419,11 @@ function installBashHooks(targetDir, settingsPath, options = {}) {
   }
   console.log(`✅ Bash hook script copied to ${hooksDir}`);
 
-  const bashCmd = (event) => `bash "${path.join(hooksDir, 'ami-hooks.sh').replace(/\\/g, '/')}" -e ${event}`;
+  const bashCmd = (event) => `bash "${path.join(hooksDir, 'ami-hooks.sh').replace(/\\/g, '/')}" -e ${event} --platform claude`;
   const hooksConfig = {
     hooks: {
-      PreToolUse: [{ matcher: 'Bash|PowerShell|run_command', hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PreToolUse') }] }],
-      PostToolUse: [{ matcher: 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content', hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PostToolUse') }] }]
+      PreToolUse: [{ matcher: CLAUDE_COMMAND_MATCHER, hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PreToolUse') }] }],
+      PostToolUse: [{ matcher: CLAUDE_EDIT_MATCHER, hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PostToolUse') }] }]
     }
   };
 
@@ -460,6 +513,14 @@ function saveVersionManifest(targetDir, version, extra = {}) {
   } catch (e) {
     console.error(`Could not write version manifest in ${targetDir}: ${e.message}`);
   }
+}
+
+// Receipt entries use the repo-relative layout (`skills/<name>`, `agents/<name><ext>`) on every target.
+function receiptFileEntries(capabilities, agentExtension) {
+  return [
+    ...capabilities.skills.map(skill => `skills/${skill}`),
+    ...capabilities.agents.map(agent => `agents/${agent}${agentExtension}`)
+  ];
 }
 
 function hasAmigaItems(targetDir) {
@@ -663,7 +724,6 @@ async function runDoctor() {
     'ami-cleanroom-builder.md',
     'ami-cleanroom-tester.md',
     'ami-data-scientist.md',
-    'ami-doc-architect.md',
     'ami-release-manager.md',
     'ami-tech-lead.md',
     'ami-ui-builder.md'
@@ -672,7 +732,6 @@ async function runDoctor() {
   const AGENT_DELEGATION_MANDATORY_AGENTS = new Set([
     'ami-cleanroom-arbiter.md',
     'ami-data-scientist.md',
-    'ami-doc-architect.md',
     'ami-pr-reviewer.md',
     'ami-repo-auditor.md',
     'ami-tech-lead.md'
@@ -765,18 +824,45 @@ async function runDoctor() {
             h.hooks.forEach(subHook => {
               if (subHook && subHook.command) hookCmds.push(subHook);
             });
+          } else if (h && h.command) {
+            hookCmds.push(h);
           }
         });
 
-        const isAmigaHook = (cmd) => cmd && typeof cmd === 'string' && AMIGA_HOOK_SIGNATURES.some(sig => cmd.includes(sig));
-        const hasAmigaHooks = hookCmds.some(h => isAmigaHook(h.command));
+        const amigaHooks = hookCmds.filter(isAmigaHookEntry);
+        const hasAmigaHooks = amigaHooks.length > 0;
 
         if (hasAmigaHooks) {
           console.log(pc.green('  ✅ Amiga IA hooks detected and settings.json is valid JSON.'));
 
-          const hasNodeHooks = hookCmds.some(h => isAmigaHook(h.command) && h.command.includes('node '));
-          const hasBashHooks = hookCmds.some(h => isAmigaHook(h.command) && !h.command.includes('node ') && (h.shell === 'bash' || !h.shell));
-          const hasPwshHooks = hookCmds.some(h => isAmigaHook(h.command) && !h.command.includes('node ') && (h.shell === 'pwsh' || h.shell === 'powershell'));
+          const entryText = (h) => [h.command, ...(Array.isArray(h.args) ? h.args : [])].join(' ');
+          const isNodeEntry = (h) => h.command === 'node' || /^node\s/.test(h.command);
+          const isPwshEntry = (h) => h.command === 'pwsh' || /^pwsh\s/.test(h.command) || h.shell === 'pwsh' || h.shell === 'powershell';
+          const hasNodeHooks = amigaHooks.some(isNodeEntry);
+          const hasPwshHooks = amigaHooks.some(h => !isNodeEntry(h) && isPwshEntry(h));
+          const hasBashHooks = amigaHooks.some(h => !isNodeEntry(h) && !isPwshEntry(h));
+
+          // Hooks written before Claude-format output existed send advisories to stderr, which Claude
+          // never sees on exit 0, and older pwsh entries carry an invalid `shell` value.
+          const outdated = amigaHooks.filter(h => h.shell === 'pwsh' || !entryText(h).includes('--platform claude') && !entryText(h).includes('-Platform claude'));
+          if (outdated.length > 0) {
+            console.log(pc.yellow(`  ⚠️  WARNING: ${outdated.length} Amiga IA hook entr${outdated.length === 1 ? 'y uses' : 'ies use'} an outdated format; Claude will not see their reminders.`));
+            console.log(pc.gray("     Recommendation: Re-run 'amiga-ia-setup' and reinstall the hooks."));
+            issueCount++;
+          }
+
+          // Exec-form args hold the path as one element; command strings quote it, so spaces survive either way.
+          const scriptPattern = /ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh)$/;
+          const referencedScripts = (h) => Array.isArray(h.args)
+            ? h.args.filter(arg => typeof arg === 'string' && scriptPattern.test(arg))
+            : Array.from(String(h.command).matchAll(/"([^"]*ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh))"|([^\s"']*ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh))/g), m => m[1] || m[2]);
+          const missingScripts = amigaHooks
+            .flatMap(referencedScripts)
+            .filter(scriptPath => path.isAbsolute(scriptPath) && !fs.existsSync(scriptPath));
+          if (missingScripts.length > 0) {
+            console.log(pc.red(`  ❌ ERROR: Hook script(s) referenced in settings.json are missing: ${Array.from(new Set(missingScripts)).join(', ')}`));
+            issueCount++;
+          }
 
           if (hasNodeHooks) {
             console.log(pc.green('  ✅ Node.js hooks detected — universal cross-platform support.'));
@@ -820,6 +906,8 @@ async function runDoctor() {
             h.hooks.forEach(subHook => {
               if (subHook && subHook.command) hookCmds.push(subHook);
             });
+          } else if (h && h.command) {
+            hookCmds.push(h);
           }
         });
 
@@ -866,6 +954,8 @@ async function runDoctor() {
             h.hooks.forEach(subHook => {
               if (subHook && subHook.command) hookCmds.push(subHook);
             });
+          } else if (h && h.command) {
+            hookCmds.push(h);
           }
         });
 
@@ -998,7 +1088,6 @@ Amiga IA is an ecosystem of autonomous subagents, stateless guardrail hooks, and
 | \`ami-release-manager\` | Release Manager | Atomic versioning, changelog compilation, and GitHub releases |
 | \`ami-pr-reviewer\` | PR Reviewer | Autonomous code review with multi-tier criticality analysis |
 | \`ami-repo-auditor\` | Repository Auditor | Deep technical debt, architectural smell, and dead code audit |
-| \`ami-doc-architect\` | Documentation Architect | Technical documentation, wiki sync, and ADR maintenance |
 | \`ami-data-scientist\` | Data Scientist | SQL query optimization, ETL profiling, and data schema contracts |
 | \`ami-expert-council\` | Expert Council | Single-pass orthogonal trade-off and premortem analysis |
 | \`ami-ui-builder\` | UI Builder | Self-contained HTML5/Tailwind living visual specifications |
@@ -1019,10 +1108,26 @@ function parseInstallArgs(args = []) {
   const parsed = {
     assistants: null,
     packs: null,
+    packsByAssistant: {},
     installAll: false,
     essentialOnly: false,
     claudeMods: null,
-    nonInteractive: false
+    nonInteractive: false,
+    withRules: false,
+    withHooks: false
+  };
+
+  // `--packs essential,ui` applies to every assistant; `--packs claude=essential,ui` (repeatable)
+  // applies to one assistant and wins over the global list for it.
+  const applyPacksValue = (value) => {
+    const splitList = (list) => list.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const scoped = value.match(/^([a-z]+)[=:](.*)$/i);
+    const assistant = scoped ? normalizeAssistant(scoped[1]) : null;
+    if (scoped && assistant) {
+      parsed.packsByAssistant[assistant] = splitList(scoped[2]);
+    } else {
+      parsed.packs = splitList(value);
+    }
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -1030,13 +1135,13 @@ function parseInstallArgs(args = []) {
     if (a === '--packs' || a === '-p') {
       const val = args[i + 1];
       if (val && !val.startsWith('-')) {
-        parsed.packs = val.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        applyPacksValue(val);
         i++;
       }
     } else if (a.startsWith('--packs=')) {
-      parsed.packs = a.slice('--packs='.length).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      applyPacksValue(a.slice('--packs='.length));
     } else if (a.startsWith('-p=')) {
-      parsed.packs = a.slice('-p='.length).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      applyPacksValue(a.slice('-p='.length));
     } else if (a === '--all') {
       parsed.installAll = true;
     } else if (a === '--essential-only') {
@@ -1056,6 +1161,10 @@ function parseInstallArgs(args = []) {
       parsed.claudeMods = false;
     } else if (a === '-y' || a === '--yes' || a === '--non-interactive') {
       parsed.nonInteractive = true;
+    } else if (a === '--with-rules') {
+      parsed.withRules = true;
+    } else if (a === '--with-hooks') {
+      parsed.withHooks = true;
     }
   }
 
@@ -1065,7 +1174,77 @@ function parseInstallArgs(args = []) {
     parsed.packs = ['essential'];
   }
 
+  if (parsed.assistants) {
+    parsed.assistants = Array.from(new Set(parsed.assistants.map(normalizeAssistant).filter(Boolean)));
+  }
+
   return parsed;
+}
+
+const PACK_PROMPT_OPTIONS = [
+  { label: 'Essential Engineering (essential) — Core architecture, testing, cleanroom, quality, git, docs', value: 'essential' },
+  { label: 'Data & Analytics (data) — Data science profiling, SQL optimization, dashboards', value: 'data' },
+  { label: 'UI & UX Engineering (ui) — Design heuristics, living prototypes, token consistency', value: 'ui' }
+];
+
+const ASSISTANT_LABELS = { claude: 'Claude Code', antigravity: 'Antigravity', codex: 'Codex' };
+
+function assistantTargetDir(assistant) {
+  return { claude: claudeDir, antigravity: geminiDir, codex: codexDir }[assistant];
+}
+
+// The packs an assistant already has, so a reinstall offers the user's previous choice.
+function previousPacksFor(assistant) {
+  const receipt = loadReceipt(assistantTargetDir(assistant));
+  return receipt && Array.isArray(receipt.installedPacks) && receipt.installedPacks.length > 0
+    ? normalizePackList(receipt.installedPacks)
+    : normalizePackList(getDefaultPacks());
+}
+
+async function promptPacks(message, initialValues) {
+  const chosen = await multiselect({ message, options: PACK_PROMPT_OPTIONS, initialValues, required: true });
+  if (isCancel(chosen)) process.exit(0);
+  return chosen;
+}
+
+// Per-assistant flag > global flag > interactive choice > previous install (or defaults) when non-interactive.
+async function resolvePacksPerAssistant(choices, options) {
+  const byAssistant = options.packsByAssistant || {};
+  const result = {};
+  const unresolved = choices.filter(a => !byAssistant[a] && !(options.packs && options.packs.length));
+
+  for (const assistant of choices) {
+    if (byAssistant[assistant]) result[assistant] = normalizePackList(byAssistant[assistant]);
+    else if (options.packs && options.packs.length) result[assistant] = normalizePackList(options.packs);
+  }
+
+  if (unresolved.length > 0) {
+    if (options.nonInteractive) {
+      for (const assistant of unresolved) result[assistant] = previousPacksFor(assistant);
+    } else if (unresolved.length === 1) {
+      result[unresolved[0]] = normalizePackList(await promptPacks(`Which domain packs do you want to install for ${ASSISTANT_LABELS[unresolved[0]]}?`, previousPacksFor(unresolved[0])));
+    } else {
+      const sameForAll = await confirm({ message: 'Install the same domain packs for every selected assistant?', initialValue: true });
+      if (isCancel(sameForAll)) process.exit(0);
+      if (sameForAll) {
+        const shared = normalizePackList(await promptPacks('Which domain packs do you want to install?', previousPacksFor(unresolved[0])));
+        for (const assistant of unresolved) result[assistant] = shared;
+      } else {
+        for (const assistant of unresolved) {
+          result[assistant] = normalizePackList(await promptPacks(`Which domain packs do you want to install for ${ASSISTANT_LABELS[assistant]}?`, previousPacksFor(assistant)));
+        }
+      }
+    }
+  }
+
+  for (const assistant of choices) {
+    const packs = result[assistant];
+    console.log(pc.cyan(`📦 ${ASSISTANT_LABELS[assistant]}: [${packs.join(', ')}]`));
+    for (const { pack, missing } of getMissingPackUses(packs)) {
+      console.log(pc.yellow(`   ⚠️ '${pack}' delegates to '${missing}', which is not selected; those steps fall back to inline work.`));
+    }
+  }
+  return result;
 }
 
 const ASSISTANT_PROMPT_OPTIONS = [
@@ -1095,42 +1274,10 @@ async function runInstall(options = {}) {
     if (isCancel(choices)) process.exit(0);
   }
 
-  // Domain Packs Selection
-  let selectedPacks = options.packs;
-  if (!selectedPacks || selectedPacks.length === 0) {
-    const packChoices = [
-      {
-        label: 'Essential Engineering (essential) — Core architecture, testing, cleanroom, quality, git, docs',
-        value: 'essential'
-      },
-      {
-        label: 'Data & Analytics (data) — Data science profiling, SQL optimization, dashboards',
-        value: 'data'
-      },
-      {
-        label: 'UI & UX Engineering (ui) — Design heuristics, living prototypes, token consistency',
-        value: 'ui'
-      }
-    ];
-
-    const chosen = await multiselect({
-      message: 'Which domain packs do you want to install?',
-      options: packChoices,
-      initialValues: ['essential', 'data', 'ui'],
-      required: true
-    });
-    if (isCancel(chosen)) process.exit(0);
-    selectedPacks = chosen;
-  }
-
-  // Ensure essential is always included as foundational base
-  if (!selectedPacks.includes('essential')) {
-    selectedPacks.unshift('essential');
-  }
-
-  console.log(pc.cyan(`\n📦 Active Domain Packs: [${selectedPacks.join(', ')}]`));
-  const packCapabilities = getAllPackCapabilities(selectedPacks);
-  console.log(pc.gray(`   Selected capabilities: ${packCapabilities.agents.length} agents, ${packCapabilities.skills.length} skills\n`));
+  // Domain packs are chosen per assistant; each one's receipt records its own selection.
+  console.log('');
+  const packsByAssistant = await resolvePacksPerAssistant(choices, options);
+  console.log('');
 
   let installClaudeModsExt = options.claudeMods;
   if (choices.includes('claude') && installClaudeModsExt === null && !options.nonInteractive) {
@@ -1143,25 +1290,29 @@ async function runInstall(options = {}) {
 
   if (choices.includes('claude')) {
     console.log(pc.blue('\nInstalling for Claude Code...'));
+    const selectedPacks = packsByAssistant.claude;
+    const packCapabilities = getAllPackCapabilities(selectedPacks);
     const claudeSkillsDir = path.join(claudeDir, 'skills');
     const claudeAgentsDir = path.join(claudeDir, 'agents');
     if (!fs.existsSync(claudeSkillsDir)) fs.mkdirSync(claudeSkillsDir, { recursive: true });
     if (!fs.existsSync(claudeAgentsDir)) fs.mkdirSync(claudeAgentsDir, { recursive: true });
 
-    cleanUnselectedPackFiles(claudeSkillsDir, packCapabilities.skills);
-    cleanUnselectedPackFiles(claudeAgentsDir, packCapabilities.agents.map(a => `${a}.md`));
-    cleanOrphanedFiles(sourceSkillsDir, claudeSkillsDir);
-    cleanOrphanedFiles(sourceAgentsDir, claudeAgentsDir);
+    const claudeOwned = getOwnedAmigaNames(loadReceipt(claudeDir));
+    cleanUnselectedPackFiles(claudeSkillsDir, packCapabilities.skills, true, claudeOwned);
+    cleanUnselectedPackFiles(claudeAgentsDir, packCapabilities.agents.map(a => `${a}.md`), true, claudeOwned);
+    cleanOrphanedFiles(sourceSkillsDir, claudeSkillsDir, true, claudeOwned);
+    cleanOrphanedFiles(sourceAgentsDir, claudeAgentsDir, true, claudeOwned);
 
+    const claudeCopyOptions = { claudeSkillsDir };
     for (const skill of packCapabilities.skills) {
       const src = path.join(sourceSkillsDir, skill);
       const dest = path.join(claudeSkillsDir, skill);
-      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude');
+      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
     }
     for (const agent of packCapabilities.agents) {
       const src = path.join(sourceAgentsDir, `${agent}.md`);
       const dest = path.join(claudeAgentsDir, `${agent}.md`);
-      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude');
+      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
     }
 
     if (installClaudeModsExt) {
@@ -1173,15 +1324,15 @@ async function runInstall(options = {}) {
       }
     }
 
-    saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks });
+    saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks, files: receiptFileEntries(packCapabilities, '.md') });
     console.log(pc.green(`✅ Skills and Agents directories successfully configured [packs: ${selectedPacks.join(', ')}].`));
 
-    const claudeRuleContent = `## 🤖 Amiga IA Universal Directives
+    const claudeRuleContent = `## Amiga IA Universal Directives
 - **Skills & Subagents:** Inspect and proactively invoke \`ami-*\` skills and specialized subagents for planning, coding sessions, git hygiene, documentation, PR reviews, and releases.
 - **Workflow Orchestration:** When handling complex tasks or release lifecycles, use main-session orchestrators (\`ami-ship-change\`) and specialized subagents (\`ami-change-validator\`, \`ami-release-manager\`, \`ami-tech-lead\`).
 - **Clean Commits:** Follow Conventional Commits in English (\`feat:\`, \`fix:\`, \`chore:\`, \`refactor:\`).`;
 
-    let installClaudeRules = !options.nonInteractive;
+    let installClaudeRules = Boolean(options.withRules);
     if (!options.nonInteractive) {
       installClaudeRules = await confirm({ message: 'Install recommended Amiga IA behavioral rules in ~/.claude/CLAUDE.md?', initialValue: true });
       if (isCancel(installClaudeRules)) process.exit(0);
@@ -1196,13 +1347,16 @@ async function runInstall(options = {}) {
         console.log(pc.yellow('⚠️ Could not update ~/.claude/CLAUDE.md.'));
       }
     } else {
-      console.log(pc.gray('⏭️ Rules installation skipped for Claude Code.'));
+      console.log(pc.gray(`⏭️ Rules installation skipped for Claude Code.${options.nonInteractive ? ' Re-run with --with-rules to include them.' : ''}`));
     }
 
-    if (fs.existsSync(sourceSettingsPath) && !options.nonInteractive) {
-      console.log('\nClaude Code supports powerful background Hooks (Pre-commit checks, context restoring).');
-      const installHooks = await confirm({ message: 'Install recommended Amiga IA Hooks? (We will merge them and create a backup)', initialValue: true });
-      if (isCancel(installHooks)) process.exit(0);
+    if (fs.existsSync(sourceSettingsPath)) {
+      let installHooks = Boolean(options.withHooks);
+      if (!options.nonInteractive) {
+        console.log('\nClaude Code supports powerful background Hooks (Pre-commit checks, context restoring).');
+        installHooks = await confirm({ message: 'Install recommended Amiga IA Hooks? (We will merge them and create a backup)', initialValue: true });
+        if (isCancel(installHooks)) process.exit(0);
+      }
       if (installHooks) {
         if (!fs.existsSync(claudeDir)) fs.mkdirSync(claudeDir, { recursive: true });
         
@@ -1214,15 +1368,19 @@ async function runInstall(options = {}) {
           console.log(pc.green('✅ Backup created at ~/.claude/settings.json.amiga-backup'));
         }
         
-        const engine = await select({
-          message: 'Which hook engine should be used?',
-          options: [
-            { label: 'Node.js (Universal - works on any OS) ← recommended', value: 'n' },
-            { label: 'Bash (macOS/Linux)', value: 'b' },
-            { label: 'PowerShell (Windows)', value: 'p' }
-          ]
-        });
-        if (isCancel(engine)) process.exit(0);
+        // Non-interactive installs always use the universal Node.js engine.
+        let engine = 'n';
+        if (!options.nonInteractive) {
+          engine = await select({
+            message: 'Which hook engine should be used?',
+            options: [
+              { label: 'Node.js (Universal - works on any OS) ← recommended', value: 'n' },
+              { label: 'Bash (macOS/Linux)', value: 'b' },
+              { label: 'PowerShell (Windows)', value: 'p' }
+            ]
+          });
+          if (isCancel(engine)) process.exit(0);
+        }
 
         let merged = false;
         if (engine === 'b') {
@@ -1239,13 +1397,15 @@ async function runInstall(options = {}) {
           console.log(pc.yellow('⚠️ Hooks merge skipped due to JSON parse error.'));
         }
       } else {
-        console.log(pc.gray('⏭️ Hooks installation skipped.'));
+        console.log(pc.gray(`⏭️ Hooks installation skipped.${options.nonInteractive ? ' Re-run with --with-hooks to include them.' : ''}`));
       }
     }
   }
 
   if (choices.includes('antigravity')) {
     console.log(pc.blue('\nInstalling for Antigravity...'));
+    const selectedPacks = packsByAssistant.antigravity;
+    const packCapabilities = getAllPackCapabilities(selectedPacks);
     const geminiPluginDir = path.join(geminiDir, 'plugins', 'amiga-ia');
     const geminiPluginAgentsDir = path.join(geminiPluginDir, 'agents');
     const geminiPluginSkillsDir = path.join(geminiPluginDir, 'skills');
@@ -1298,10 +1458,11 @@ async function runInstall(options = {}) {
 
     fs.writeFileSync(path.join(geminiPluginDir, 'README.md'), generatePluginReadme(currentVersion));
 
-    cleanUnselectedPackFiles(geminiPluginSkillsDir, packCapabilities.skills);
-    cleanUnselectedPackFiles(geminiPluginAgentsDir, packCapabilities.agents.map(a => `${a}.md`));
-    cleanOrphanedFiles(sourceSkillsDir, geminiPluginSkillsDir);
-    cleanOrphanedFiles(sourceAgentsDir, geminiPluginAgentsDir);
+    const geminiOwned = getOwnedAmigaNames(loadReceipt(geminiDir));
+    cleanUnselectedPackFiles(geminiPluginSkillsDir, packCapabilities.skills, true, geminiOwned);
+    cleanUnselectedPackFiles(geminiPluginAgentsDir, packCapabilities.agents.map(a => `${a}.md`), true, geminiOwned);
+    cleanOrphanedFiles(sourceSkillsDir, geminiPluginSkillsDir, true, geminiOwned);
+    cleanOrphanedFiles(sourceAgentsDir, geminiPluginAgentsDir, true, geminiOwned);
 
     for (const skill of packCapabilities.skills) {
       const src = path.join(sourceSkillsDir, skill);
@@ -1324,10 +1485,10 @@ async function runInstall(options = {}) {
       deleteMatchingFiles(sourceAgentsDir, looseAgentsDir);
     }
 
-    saveVersionManifest(geminiDir, currentVersion, { installedPacks: selectedPacks });
+    saveVersionManifest(geminiDir, currentVersion, { installedPacks: selectedPacks, files: receiptFileEntries(packCapabilities, '.md') });
     console.log(pc.green(`✅ Plugin bundle successfully configured for Antigravity at ~/.gemini/config/plugins/amiga-ia/ [packs: ${selectedPacks.join(', ')}]`));
 
-    let installAntigravityRules = !options.nonInteractive;
+    let installAntigravityRules = Boolean(options.withRules);
     if (!options.nonInteractive) {
       installAntigravityRules = await confirm({ message: 'Install recommended Amiga IA rules in ~/.gemini/config/rules/?', initialValue: true });
       if (isCancel(installAntigravityRules)) process.exit(0);
@@ -1337,13 +1498,16 @@ async function runInstall(options = {}) {
       copyRecursiveSync(sourceRulesDir, path.join(geminiDir, 'rules'), 'antigravity');
       console.log(pc.green('✅ Rules directory successfully configured at ~/.gemini/config/rules/'));
     } else {
-      console.log(pc.gray('⏭️ Rules installation skipped for Antigravity.'));
+      console.log(pc.gray(`⏭️ Rules installation skipped for Antigravity.${options.nonInteractive ? ' Re-run with --with-rules to include them.' : ''}`));
     }
 
-    if (fs.existsSync(sourceSettingsPath) && !options.nonInteractive) {
-      console.log('\nAntigravity supports background Hooks via universal Node.js scripts (Pre-commit reminders, Debug statement checks).');
-      const installHooks = await confirm({ message: 'Install recommended universal Amiga IA Hooks for Antigravity?', initialValue: true });
-      if (isCancel(installHooks)) process.exit(0);
+    if (fs.existsSync(sourceSettingsPath)) {
+      let installHooks = Boolean(options.withHooks);
+      if (!options.nonInteractive) {
+        console.log('\nAntigravity supports background Hooks via universal Node.js scripts (Pre-commit reminders, Debug statement checks).');
+        installHooks = await confirm({ message: 'Install recommended universal Amiga IA Hooks for Antigravity?', initialValue: true });
+        if (isCancel(installHooks)) process.exit(0);
+      }
       if (installHooks) {
         if (!fs.existsSync(geminiDir)) fs.mkdirSync(geminiDir, { recursive: true });
         const geminiSettings = path.join(geminiDir, 'hooks.json');
@@ -1354,21 +1518,24 @@ async function runInstall(options = {}) {
           console.log(pc.yellow('⚠️ Hooks configuration skipped due to JSON parse error.'));
         }
       } else {
-        console.log(pc.gray('⏭️ Hooks installation skipped for Antigravity.'));
+        console.log(pc.gray(`⏭️ Hooks installation skipped for Antigravity.${options.nonInteractive ? ' Re-run with --with-hooks to include them.' : ''}`));
       }
     }
   }
 
   if (choices.includes('codex')) {
     console.log(pc.blue('\nInstalling for Codex...'));
+    const selectedPacks = packsByAssistant.codex;
+    const packCapabilities = getAllPackCapabilities(selectedPacks);
     const codexAgentsDir = path.join(codexDir, 'agents');
     if (!fs.existsSync(codexUserSkillsDir)) fs.mkdirSync(codexUserSkillsDir, { recursive: true });
     if (!fs.existsSync(codexAgentsDir)) fs.mkdirSync(codexAgentsDir, { recursive: true });
 
-    cleanUnselectedPackFiles(codexUserSkillsDir, packCapabilities.skills);
-    cleanUnselectedPackFiles(codexAgentsDir, packCapabilities.agents.map(a => `${a}.toml`));
-    cleanOrphanedFiles(sourceCodexSkillsDir, codexUserSkillsDir);
-    cleanOrphanedFiles(sourceCodexAgentsDir, codexAgentsDir);
+    const codexOwned = getOwnedAmigaNames(loadReceipt(codexDir));
+    cleanUnselectedPackFiles(codexUserSkillsDir, packCapabilities.skills, true, codexOwned);
+    cleanUnselectedPackFiles(codexAgentsDir, packCapabilities.agents.map(a => `${a}.toml`), true, codexOwned);
+    cleanOrphanedFiles(sourceCodexSkillsDir, codexUserSkillsDir, true, codexOwned);
+    cleanOrphanedFiles(sourceCodexAgentsDir, codexAgentsDir, true, codexOwned);
 
     for (const skill of packCapabilities.skills) {
       const src = path.join(sourceCodexSkillsDir, skill);
@@ -1380,15 +1547,15 @@ async function runInstall(options = {}) {
       const dest = path.join(codexAgentsDir, `${agent}.toml`);
       if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'codex', { codexUserSkillsDir });
     }
-    saveVersionManifest(codexDir, currentVersion, { installedPacks: selectedPacks });
+    saveVersionManifest(codexDir, currentVersion, { installedPacks: selectedPacks, files: receiptFileEntries(packCapabilities, '.toml') });
     console.log(pc.green(`✅ Codex skills installed in ~/.agents/skills/ and custom subagents in ~/.codex/agents/ [packs: ${selectedPacks.join(', ')}].`));
 
-    const codexRuleContent = `## 🤖 Amiga IA Universal Directives
+    const codexRuleContent = `## Amiga IA Universal Directives
 - **Skills & Subagents:** Inspect and proactively invoke \`ami-*\` skills and custom subagents for planning, coding sessions, git hygiene, documentation, PR reviews, and releases.
 - **Workflow Orchestration:** When handling complex tasks or release lifecycles, use main-session orchestrators (\`ami-ship-change\`) and specialized subagents (\`ami-change-validator\`, \`ami-release-manager\`, \`ami-tech-lead\`).
 - **Clean Commits:** Follow Conventional Commits in English (\`feat:\`, \`fix:\`, \`chore:\`, \`refactor:\`).`;
 
-    let installCodexRules = !options.nonInteractive;
+    let installCodexRules = Boolean(options.withRules);
     if (!options.nonInteractive) {
       installCodexRules = await confirm({ message: 'Install recommended Amiga IA behavioral rules in ~/.codex/AGENTS.md?', initialValue: true });
       if (isCancel(installCodexRules)) process.exit(0);
@@ -1403,16 +1570,19 @@ async function runInstall(options = {}) {
         console.log(pc.yellow('⚠️ Could not update ~/.codex/AGENTS.md.'));
       }
     } else {
-      console.log(pc.gray('⏭️ Rules installation skipped for Codex.'));
+      console.log(pc.gray(`⏭️ Rules installation skipped for Codex.${options.nonInteractive ? ' Re-run with --with-rules to include them.' : ''}`));
     }
 
+    let installCodexHooksChoice = Boolean(options.withHooks);
     if (!options.nonInteractive) {
-      const installHooks = await confirm({ message: 'Install Amiga IA advisory hooks for Codex? Codex will ask you to review and trust them before their first run.', initialValue: true });
-      if (isCancel(installHooks)) process.exit(0);
-      if (installHooks) {
-        const merged = installCodexHooks();
-        if (merged) console.log(pc.green('✅ Codex lifecycle hooks configured in ~/.codex/hooks.json.'));
-      }
+      installCodexHooksChoice = await confirm({ message: 'Install Amiga IA advisory hooks for Codex? Codex will ask you to review and trust them before their first run.', initialValue: true });
+      if (isCancel(installCodexHooksChoice)) process.exit(0);
+    }
+    if (installCodexHooksChoice) {
+      const merged = installCodexHooks();
+      if (merged) console.log(pc.green('✅ Codex lifecycle hooks configured in ~/.codex/hooks.json.'));
+    } else if (options.nonInteractive) {
+      console.log(pc.gray('⏭️ Hooks installation skipped for Codex. Re-run with --with-hooks to include them.'));
     }
   }
 
@@ -1472,8 +1642,9 @@ async function runUninstall() {
       const backupPath = path.join(claudeDir, 'settings.json.amiga-backup');
       
       const cleaned = removeAmigaHooks(claudeSettings);
+      // The backup is the user's only copy of settings.json from before Amiga touched it; keep it.
       if (fs.existsSync(backupPath)) {
-        try { fs.unlinkSync(backupPath); } catch (e) {}
+        console.log(pc.gray('ℹ️ Kept ~/.claude/settings.json.amiga-backup (your settings before the first Amiga install).'));
       }
       if (cleaned) {
         console.log(pc.green('✅ Removed Amiga IA hooks from settings.json.'));
@@ -1574,7 +1745,19 @@ async function runList() {
   console.log('\n');
 }
 
-async function runAdd(target) {
+// After a pack is added or removed, an assistant can be left with a pack whose delegation target is gone.
+function warnPackGaps(assistant) {
+  const receipt = loadReceipt(assistantTargetDir(assistant));
+  if (!receipt || !Array.isArray(receipt.installedPacks)) return;
+  for (const { pack, missing } of getMissingPackUses(receipt.installedPacks)) {
+    console.log(pc.yellow(`     ⚠️ '${pack}' delegates to '${missing}', which is not installed for ${ASSISTANT_LABELS[assistant]}; those steps fall back to inline work.`));
+  }
+}
+
+const assistantFilter = (assistants) => (assistant) => !assistants || assistants.length === 0 || assistants.includes(assistant);
+
+async function runAdd(target, options = {}) {
+  const wants = assistantFilter(options.assistants);
   const registry = loadRegistry();
 
   if (!target) {
@@ -1629,24 +1812,26 @@ async function runAdd(target) {
     let addedCount = 0;
 
     // Claude Code
-    if (fs.existsSync(claudeDir) && hasAmigaItems(claudeDir)) {
+    if (wants('claude') && fs.existsSync(claudeDir) && hasAmigaItems(claudeDir)) {
+      const claudeCopyOptions = { claudeSkillsDir: path.join(claudeDir, 'skills') };
       for (const skill of packCapabilities.skills) {
         const src = path.join(sourceSkillsDir, skill);
         const dest = path.join(claudeDir, 'skills', skill);
-        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude');
+        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
       }
       for (const agent of packCapabilities.agents) {
         const src = path.join(sourceAgentsDir, `${agent}.md`);
         const dest = path.join(claudeDir, 'agents', `${agent}.md`);
-        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude');
+        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
       }
-      updatePackReceipt(claudeDir, packId, 'add');
+      updatePackReceipt(claudeDir, packId, 'add', receiptFileEntries(packCapabilities, '.md'));
       console.log(pc.green('  ✅ Configured for Claude Code.'));
+      warnPackGaps('claude');
       addedCount++;
     }
 
     // Antigravity
-    if (fs.existsSync(geminiDir) && hasAmigaItems(geminiDir)) {
+    if (wants('antigravity') && fs.existsSync(geminiDir) && hasAmigaItems(geminiDir)) {
       const pluginDir = path.join(geminiDir, 'plugins', 'amiga-ia');
       for (const skill of packCapabilities.skills) {
         const src = path.join(sourceSkillsDir, skill);
@@ -1658,13 +1843,14 @@ async function runAdd(target) {
         const dest = path.join(pluginDir, 'agents', `${agent}.md`);
         if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'antigravity');
       }
-      updatePackReceipt(geminiDir, packId, 'add');
+      updatePackReceipt(geminiDir, packId, 'add', receiptFileEntries(packCapabilities, '.md'));
       console.log(pc.green('  ✅ Configured for Antigravity plugin bundle.'));
+      warnPackGaps('antigravity');
       addedCount++;
     }
 
     // Codex
-    if (fs.existsSync(codexDir) && hasAmigaItems(codexDir)) {
+    if (wants('codex') && fs.existsSync(codexDir) && hasAmigaItems(codexDir)) {
       for (const skill of packCapabilities.skills) {
         const src = path.join(sourceCodexSkillsDir, skill);
         const dest = path.join(codexUserSkillsDir, skill);
@@ -1675,8 +1861,9 @@ async function runAdd(target) {
         const dest = path.join(codexDir, 'agents', `${agent}.toml`);
         if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'codex', { codexUserSkillsDir });
       }
-      updatePackReceipt(codexDir, packId, 'add');
+      updatePackReceipt(codexDir, packId, 'add', receiptFileEntries(packCapabilities, '.toml'));
       console.log(pc.green('  ✅ Configured for OpenAI Codex.'));
+      warnPackGaps('codex');
       addedCount++;
     }
 
@@ -1688,7 +1875,8 @@ async function runAdd(target) {
   }
 }
 
-async function runRemove(target) {
+async function runRemove(target, options = {}) {
+  const wants = assistantFilter(options.assistants);
   const registry = loadRegistry();
 
   if (!target) {
@@ -1744,7 +1932,7 @@ async function runRemove(target) {
     const packCapabilities = getAllPackCapabilities([packId]);
 
     // Claude
-    if (fs.existsSync(claudeDir)) {
+    if (wants('claude') && fs.existsSync(claudeDir) && hasAmigaItems(claudeDir)) {
       for (const skill of packCapabilities.skills) {
         const dest = path.join(claudeDir, 'skills', skill);
         if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
@@ -1753,12 +1941,13 @@ async function runRemove(target) {
         const dest = path.join(claudeDir, 'agents', `${agent}.md`);
         if (fs.existsSync(dest)) fs.unlinkSync(dest);
       }
-      updatePackReceipt(claudeDir, packId, 'remove');
+      updatePackReceipt(claudeDir, packId, 'remove', receiptFileEntries(packCapabilities, '.md'));
       console.log(pc.green('  ✅ Cleaned from Claude Code.'));
+      warnPackGaps('claude');
     }
 
     // Antigravity
-    if (fs.existsSync(geminiDir)) {
+    if (wants('antigravity') && fs.existsSync(geminiDir) && hasAmigaItems(geminiDir)) {
       const pluginDir = path.join(geminiDir, 'plugins', 'amiga-ia');
       for (const skill of packCapabilities.skills) {
         const dest = path.join(pluginDir, 'skills', skill);
@@ -1768,12 +1957,13 @@ async function runRemove(target) {
         const dest = path.join(pluginDir, 'agents', `${agent}.md`);
         if (fs.existsSync(dest)) fs.unlinkSync(dest);
       }
-      updatePackReceipt(geminiDir, packId, 'remove');
+      updatePackReceipt(geminiDir, packId, 'remove', receiptFileEntries(packCapabilities, '.md'));
       console.log(pc.green('  ✅ Cleaned from Antigravity plugin bundle.'));
+      warnPackGaps('antigravity');
     }
 
     // Codex
-    if (fs.existsSync(codexDir)) {
+    if (wants('codex') && fs.existsSync(codexDir) && hasAmigaItems(codexDir)) {
       for (const skill of packCapabilities.skills) {
         const dest = path.join(codexUserSkillsDir, skill);
         if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
@@ -1782,8 +1972,9 @@ async function runRemove(target) {
         const dest = path.join(codexDir, 'agents', `${agent}.toml`);
         if (fs.existsSync(dest)) fs.unlinkSync(dest);
       }
-      updatePackReceipt(codexDir, packId, 'remove');
+      updatePackReceipt(codexDir, packId, 'remove', receiptFileEntries(packCapabilities, '.toml'));
       console.log(pc.green('  ✅ Cleaned from OpenAI Codex.'));
+      warnPackGaps('codex');
     }
 
     console.log(pc.green(`\n✨ Domain Pack '${packId}' successfully removed.`));
@@ -1845,9 +2036,9 @@ async function main() {
   } else if (arg === 'list' || arg === 'ls') {
     await runList();
   } else if (arg === 'add') {
-    await runAdd(param);
+    await runAdd(param, parseInstallArgs(args.slice(2)));
   } else if (arg === 'remove' || arg === 'rm') {
-    await runRemove(param);
+    await runRemove(param, parseInstallArgs(args.slice(2)));
   } else if (arg === 'uninstall' || arg === 'u') {
     await runUninstall();
   } else {

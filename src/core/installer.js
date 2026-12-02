@@ -71,15 +71,44 @@ function copySelectiveItem(src, dest, targetEnv, options = {}) {
   }
 }
 
-function cleanUnselectedPackFiles(destDir, allowedNames, isPrefixAmi = true) {
+const RETIRED_NAMES_PATH = path.resolve(__dirname, '../../registry/retired-names.json');
+
+function stripItemExtension(itemName) {
+  return itemName.replace(/\.(md|toml)$/, '');
+}
+
+// Names the installer is allowed to delete: everything any pack ships today, everything earlier
+// releases shipped, and whatever the target's install receipt recorded. A user's own `ami-*`
+// skill or agent matches none of these, so it survives upgrades and pack changes.
+function getOwnedAmigaNames(receipt = null) {
+  const owned = new Set();
+  const registry = loadRegistry();
+  for (const pack of Object.values(registry.packs || {})) {
+    for (const name of [...(pack.skills || []), ...(pack.agents || [])]) owned.add(name);
+  }
+  if (fs.existsSync(RETIRED_NAMES_PATH)) {
+    const retired = JSON.parse(fs.readFileSync(RETIRED_NAMES_PATH, 'utf8'));
+    for (const name of retired.names || []) owned.add(name);
+  }
+  for (const file of (receipt && Array.isArray(receipt.files)) ? receipt.files : []) {
+    owned.add(stripItemExtension(path.basename(String(file).replace(/\\/g, '/'))));
+  }
+  return owned;
+}
+
+function cleanUnselectedPackFiles(destDir, allowedNames, isPrefixAmi = true, ownedNames = null) {
   if (!fs.existsSync(destDir)) return [];
   const allowedSet = new Set(allowedNames);
+  const owned = ownedNames || getOwnedAmigaNames();
   const deleted = [];
   const entries = fs.readdirSync(destDir, { withFileTypes: true });
   for (const entry of entries) {
     const itemName = entry.name;
-    const baseName = itemName.endsWith('.md') ? itemName.slice(0, -3) : (itemName.endsWith('.toml') ? itemName.slice(0, -5) : itemName);
+    const baseName = stripItemExtension(itemName);
     if (isPrefixAmi && !itemName.startsWith('ami-')) {
+      continue;
+    }
+    if (!owned.has(baseName)) {
       continue;
     }
     if (!allowedSet.has(itemName) && !allowedSet.has(baseName)) {
@@ -99,5 +128,6 @@ module.exports = {
   filterSkillsByPacks,
   filterAgentsByPacks,
   copySelectiveItem,
-  cleanUnselectedPackFiles
+  cleanUnselectedPackFiles,
+  getOwnedAmigaNames
 };

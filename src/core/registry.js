@@ -68,10 +68,47 @@ function getAllPackCapabilities(packIds, registry = null) {
   };
 }
 
+const ASSISTANT_ALIASES = { claude: 'claude', antigravity: 'antigravity', gemini: 'antigravity', agy: 'antigravity', codex: 'codex' };
+
+function normalizeAssistant(name) {
+  return ASSISTANT_ALIASES[String(name || '').trim().toLowerCase()] || null;
+}
+
+// Keeps known packs only, de-duplicated, with `essential` first: every other pack builds on it.
+function normalizePackList(packIds, registry = null) {
+  const reg = registry || loadRegistry();
+  const known = (Array.isArray(packIds) ? packIds : [])
+    .map(id => String(id).trim().toLowerCase())
+    .filter(id => reg.packs && reg.packs[id]);
+  return ['essential', ...new Set(known.filter(id => id !== 'essential'))];
+}
+
+function getDefaultPacks(registry = null) {
+  const reg = registry || loadRegistry();
+  return Object.values(reg.packs || {}).filter(p => p.default).map(p => p.id);
+}
+
+// Optional packs that the selected packs delegate to but that are not selected.
+function getMissingPackUses(packIds, registry = null) {
+  const reg = registry || loadRegistry();
+  const selected = new Set(packIds);
+  const missing = [];
+  for (const id of packIds) {
+    for (const used of (reg.packs?.[id]?.uses || [])) {
+      if (!selected.has(used)) missing.push({ pack: id, missing: used });
+    }
+  }
+  return missing;
+}
+
 module.exports = {
   REGISTRY_PATH,
   loadRegistry,
   normalizeTargetName,
   resolvePackOrExtension,
-  getAllPackCapabilities
+  getAllPackCapabilities,
+  normalizeAssistant,
+  normalizePackList,
+  getDefaultPacks,
+  getMissingPackUses
 };
