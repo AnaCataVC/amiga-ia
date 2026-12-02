@@ -2,7 +2,7 @@
 
 [English](catalog.md) | [Español](catalog.es.md)
 
-Complete specification and functional matrix of all **38 autonomous agents (13) and declarative skills (25)** included in the Amiga IA ecosystem. All capabilities strictly adhere to the `ami-` namespace prefix.
+Complete specification and functional matrix of all **36 autonomous agents (12) and declarative skills (24)** included in the Amiga IA ecosystem. All capabilities strictly adhere to the `ami-` namespace prefix.
 
 ---
 
@@ -16,7 +16,7 @@ Autonomous subagents and skills that coordinate multi-threaded workflows, perfor
 | **`ami-pr-reviewer`** | Agent | Master orchestrator agent that evaluates existing Pull Requests via dual review modes (static Code Review vs dynamic Full Review with test execution), repository context ingestion, and adversarial verification trails. |
 | **`ami-adversarial-verifier`** | Agent | Fresh-context reviewer given only the diff and requirement, seeking evidence-based defects to eliminate confirmation bias. |
 | **`ami-change-validator`** | Agent | Read-only change and PR readiness validator. Runs quality, dependency, and test checks, and in `pr` mode evaluates diff size, conflicts, documentation drift, and drafts PR descriptions. |
-| **`ami-expert-council`** | Agent | Spawns a council of specialized subagents tailored to debate, stress-test, and refine architectural proposals from orthogonal perspectives in a single pass. |
+| **`ami-expert-council`** | Agent | Evaluates competing architectural options across orthogonal vectors (simplicity, scale and resilience, adversarial red team) in a single structured pass, without spawning subagents, and recommends one with the conditions that would change it. |
 | **`ami-ship-change`** | Skill | Main-session git and release-shipping orchestrator supporting `commit-only`, `push`, and `pr` modes. Plans structured Conventional Commits, coordinates parallel validation/review, adversarial verification, remote push, and PR creation with numbered confirmation gates. |
 | **`ami-review-self-pr`** | Skill | Operates as a stringent Senior Engineer reviewing local work-in-progress code, applying 5-dimension blind-spot probes (`[Blind-Spot Probe]`) and local remediation loops. |
 | **`ami-review-peer-pr`** | Skill | Conducts peer reviews on teammate Pull Requests with acceptance criteria traceability and adversarial falsification checks (`[Falsification Check]`) to eliminate false alarms. |
@@ -35,7 +35,6 @@ Components implementing Harlan Mills' Cleanroom Software Engineering isolation p
 | **`ami-cleanroom-builder`** | Agent | Feature implementer for Cleanroom TDD. Writes production code strictly from formal interface contracts without viewing test implementations. |
 | **`ami-cleanroom-tester`** | Agent | Independent black-box QA and test architect for Cleanroom TDD. Generates comprehensive boundary test suites strictly from contracts, completely isolated from production code. |
 | **`ami-orchestrate-cleanroom`** | Skill | Double-Blind Cleanroom orchestration workflow. Interactively clarifies specifications, freezes formal contracts, dispatches isolated agents, and coordinates arbitration cycles. |
-| **`ami-design-test-strategy`** | Skill | Formulates comprehensive QA test strategies, pyramid distributions (Unit, Integration, E2E), mocking boundaries, and CI quality gates prior to writing code. |
 | **`ami-create-tests`** | Skill | Generates focused unit and regression test suites tailored to newly modified code lacking test coverage. |
 
 ---
@@ -47,7 +46,6 @@ Tools for inspecting technical debt, managing architectural decision records (AD
 | Component | Type | Responsibility & Capabilities |
 |---|---|---|
 | **`ami-repo-auditor`** | Agent | Master audit orchestrator that evaluates codebase technical debt, dependency hygiene, and security vulnerabilities across modules concurrently. |
-| **`ami-doc-architect`** | Agent | Master documentation orchestrator. Coordinates greenfield docs generation, obsolescence audits, context research, and session learnings extraction. |
 | **`ami-release-manager`** | Agent | Central orchestrator agent that automates version tag calculation, bilingual semantic changelog drafting, and GitHub release publication. |
 | **`ami-discover-ai-agents`** | Skill | Audits repositories to discover domain-specific skills and subagents, scaffolding native configurations for Antigravity, Claude Code, and Codex. |
 | **`ami-discover-automations`** | Skill | Scans repositories for active CI/CD pipelines, package scripts, domain jobs, and discovers high-ROI automation opportunities from manual toil. |

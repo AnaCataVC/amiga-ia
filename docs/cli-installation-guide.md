@@ -42,7 +42,7 @@ ami list            # displays the ecosystem catalog and local assistant status
 
 ## 3. Domain Packs & Runtime Extensions
 
-Amiga IA organizes its **38 capabilities** (13 subagents and 25 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
+Amiga IA organizes its **36 capabilities** (12 subagents and 24 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
 
 ```text
 AMIGA IA Ecosystem
@@ -69,7 +69,16 @@ ami add ui
 
 # Deactivate an optional pack:
 ami remove data
+
+# Scope add/remove to some assistants only (claude, antigravity, codex):
+ami add data --assistants claude
+ami remove ui -a antigravity,codex
+
+# Choose different packs per assistant at install time:
+amiga-ia-setup -a claude,antigravity -y --packs claude=essential,ui --packs antigravity=essential
 ```
+
+Pack selection is stored per assistant in its install receipt. A later install without `--packs` keeps each assistant's previous selection, and an interactive install asks whether to use the same packs for every assistant. Some packs delegate to optional packs (`uses` in `registry/packs.json`). When one of those is not installed for an assistant, the installer prints a warning, and the delegating steps fall back to inline work.
 
 > [!IMPORTANT]
 > The `essential` pack provides foundational software engineering, testing, git hygiene, and cleanroom capabilities. It cannot be removed individually; use `ami uninstall` if you wish to detach Amiga IA completely.
@@ -106,7 +115,7 @@ The diagnostic tool asserts:
 1. **Version Parity:** Asserts that all installed environments match the executing package version.
 2. **Registry Updates:** Checks NPM registry for newer package releases.
 3. **Plugin Integrity (Antigravity):** Confirms `~/.gemini/config/plugins/amiga-ia` manifests, assets, and icons exist.
-4. **Frontmatter Integrity:** Scans all 26 skills and 13 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
+4. **Frontmatter Integrity:** Scans all 26 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
 5. **Hooks Syntax & Safety:** Validates `settings.json` and `hooks.json` syntax across platforms, alerting on shell mismatches (e.g. bash hooks on Windows).
 6. **Rules Ingestion:** Checks delimited blocks in `CLAUDE.md`, `AGENTS.md`, and `rules/ami-rules.md`.
 7. **Runtime Extensions (Claude Code):** Audits installed mods in `~/.claude/mods/`.

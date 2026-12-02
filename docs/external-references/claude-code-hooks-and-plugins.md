@@ -112,3 +112,18 @@ According to documentation and architectural testing:
 | `precheck.ps1` lost on invalid JSON | Claude Code | Resolved | Aborts merge safely to preserve user configuration |
 | `hooks.json` not installed for Antigravity | Antigravity | Resolved | Interactive wizard offers installing universal Node.js hooks directly into `~/.gemini/config/hooks.json` |
 | Bash hooks ignored in secure mode | Antigravity | Resolved | Switched to cross-platform Node.js script execution which bypasses shell script restrictions |
+
+---
+
+## 5. Verified Claude Code Hook Contract
+
+Source: https://code.claude.com/docs/en/hooks. These facts drive the installer and hook scripts (ADR-023). Antigravity facts in the sections above are unchanged.
+
+- **Stderr visibility:** Claude Code never shows the stderr of a hook that exits 0 to the model. Advisories must be returned as JSON on stdout.
+- **Advisory output:** a single JSON object on stdout with exit 0: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"..."}}`. Empty stdout means nothing to add.
+- **`decision` is deprecated for `PreToolUse`:** the top-level `decision` field maps `approve` and `block` to `allow` and `deny`. Amiga hooks do not emit it in Claude mode; Antigravity mode still emits `{"decision":"allow"}`.
+- **Blocking:** exit code 2 with a message on stderr blocks the action. The secret and path guards use this.
+- **`shell` field:** accepted values are `bash` and `powershell` only (`"pwsh"` is not valid). It is ignored when `args` is set.
+- **Exec form:** `command` plus `args` runs the program directly without a shell, avoiding quoting and deduplication problems on Windows.
+- **Matchers:** the command tools are `Bash` and `PowerShell`; file edits are `Edit`, `MultiEdit`, `Write`, and `NotebookEdit`. Amiga registers `Bash|PowerShell` and `Edit|MultiEdit|Write|NotebookEdit`.
+- **Agent frontmatter:** Claude Code agents only recognize `tools:`; `allowed-tools:` is silently ignored there, so the installer translates the canonical `allowed-tools:` source key.

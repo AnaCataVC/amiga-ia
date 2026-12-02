@@ -73,19 +73,19 @@ Al ejecutar `amiga-ia-setup`, el asistente estructura de forma segura las siguie
 
 ```text
 ~/.claude/                          # Configuración Global de Claude Code
-├── skills/ami-*/SKILL.md           # Skills declarativas (25 directorios)
-├── agents/ami-*.md                 # Subagentes autónomos (13 perfiles)
+├── skills/ami-*/SKILL.md           # Skills declarativas (24 directorios)
+├── agents/ami-*.md                 # Subagentes autónomos (12 perfiles)
 ├── settings.json                   # Hooks fusionados (PreToolUse, PostToolUse)
 └── settings.json.amiga-backup      # Copia de seguridad original de settings
 
 ~/.gemini/config/                   # Configuración Global de Antigravity (Gemini)
-├── skills/ami-*/SKILL.md           # Skills declarativas (25 directorios)
-├── agents/ami-*.md                 # Subagentes autónomos (13 perfiles)
+├── skills/ami-*/SKILL.md           # Skills declarativas (24 directorios)
+├── agents/ami-*.md                 # Subagentes autónomos (12 perfiles)
 └── rules/ami-rules.md              # Reglas operativas declarativas
 
-~/.agents/skills/                   # Skills Globales de Codex (25 directorios)
+~/.agents/skills/                   # Skills Globales de Codex (24 directorios)
 ~/.codex/                           # Configuración Global de Codex
-├── agents/ami-*.toml               # Subagentes en formato TOML (13 perfiles)
+├── agents/ami-*.toml               # Subagentes en formato TOML (12 perfiles)
 ├── AGENTS.md                       # Reglas de comportamiento (Opcional)
 └── hooks.json                      # Hooks opcionales de ciclo de vida
 ```
@@ -97,7 +97,7 @@ Para retirar limpiamente Amiga IA y devolver tu configuración al estado origina
 
 ### 3. Tecnologías e Innovaciones Arquitectónicas
 * **Agent Skills (XML + Carga Diferida / Lazy Loading):** Arquitectura optimizada para el ahorro de tokens donde un índice con el catálogo de herramientas se inyecta en el prompt base, permitiendo al LLM abrir y leer el archivo Markdown de instrucciones solo cuando necesita usar una habilidad específica.
-* **Orquestación Multi-Habilidad en Paralelo (ADR-002):** Perfiles de subagente descentralizados (como `ami-pr-reviewer`, `ami-doc-architect` y `ami-repo-auditor`) coordinan flujos de trabajo concurrentes para inspeccionar deuda técnica, validar coherencia antes de un push y revisar PRs en simultáneo.
+* **Orquestación Multi-Habilidad en Paralelo (ADR-002):** Perfiles de subagente descentralizados (como `ami-pr-reviewer`, `ami-release-manager` y `ami-repo-auditor`) coordinan flujos de trabajo concurrentes para inspeccionar deuda técnica, validar coherencia antes de un push y revisar PRs en simultáneo.
 * **Tríada de TDD Cleanroom (Doble Ciego, ADR-012, ADR-017):** Subagentes desacoplados para implementación (`ami-cleanroom-builder`) y pruebas de QA (`ami-cleanroom-tester`) arbitrados por `ami-cleanroom-arbiter` sobre contratos de interfaz formales congelados (`docs/contracts/`), eliminando el sobreajuste y el sesgo de confirmación.
 * **Distribución Tri-Ecosistema y Compilador Semántico (ADR-014, ADR-015, ADR-016):** Traduce fuentes canónicas en Markdown hacia formatos nativos en Anthropic Claude Code (`~/.claude/`), Google Antigravity (`~/.gemini/config/`) y OpenAI Codex (`~/.agents/` y `~/.codex/`), compilando manifiestos TOML nativos para subagentes y resolviendo dinámicamente rutas mediante interpolación (`__AMIGA_CODEX_SKILLS_DIR__`).
 * **Revisión Dual de Código y Falsificación Adversarial (ADR-006, ADR-013):** Auditoría adversarial proactiva (`ami-adversarial-verifier`) que evalúa Pull Requests mediante modos duales (Revisión Estática de Código vs. Revisión Dinámica Completa con ejecución de pruebas) y sondeos de 5 dimensiones para erradicar falsos positivos.
@@ -128,7 +128,7 @@ npm run benchmark:cleanroom # Valida TDD Cleanroom (0% sesgo de confirmación)
 > 📊 La metodología detallada, los contratos de evaluación y las métricas brutas están documentados en [benchmarks/README.md](benchmarks/README.md) y en el informe generado en [BENCHMARK_REPORT.md](benchmarks/results/BENCHMARK_REPORT.md).
 
 ### 5. Capacidades Insignia y Perfiles de Agente
-Amiga IA comprende **38 capacidades integradas** (13 subagentes autónomos y 25 skills declarativas) utilizando estrictamente el prefijo de espacio de nombres `ami-` para evitar colisiones con otros ecosistemas.
+Amiga IA comprende **36 capacidades integradas** (12 subagentes autónomos y 24 skills declarativas) utilizando estrictamente el prefijo de espacio de nombres `ami-` para evitar colisiones con otros ecosistemas.
 
 La siguiente matriz destaca los **agentes y habilidades insignia** que encabezan los principales flujos de trabajo autónomos:
 
@@ -147,7 +147,7 @@ La siguiente matriz destaca los **agentes y habilidades insignia** que encabezan
 | **ami-design-ux** | Skill | Arquitecto maestro de UX que diseña flujos de interacción, modelos mentales, los 5 estados esenciales y microcopy (`docs/ux/`). |
 | **ami-prototype-ui** | Skill | Creación ágil de maquetas de UI y pantallas interactivas autocontenidas en HTML5 y Tailwind CSS (`docs/mockups/`). |
 
-> 📚 **Catálogo Completo:** Para consultar la referencia exhaustiva, esquemas y la categorización por dominio de las 38 capacidades, consulta el [Catálogo Completo de Capacidades](docs/catalog.md) ([Español](docs/catalog.es.md)).
+> 📚 **Catálogo Completo:** Para consultar la referencia exhaustiva, esquemas y la categorización por dominio de las 36 capacidades, consulta el [Catálogo Completo de Capacidades](docs/catalog.md) ([Español](docs/catalog.es.md)).
 
 ### 6. Aprendizajes Clave (Key Learnings)
 El desarrollo y evolución iterativa de Amiga IA hacia un ecosistema plenamente agéntico proporcionó valiosas lecciones de ingeniería de software e inteligencia artificial:
@@ -173,7 +173,7 @@ amiga-ia/
 │   ├── cleanroom-tdd/       # Benchmark de TDD Cleanroom vs Agente Único
 │   └── results/             # Métricas brutas e informe BENCHMARK_REPORT.md
 ├── docs/                    # Árbol de memoria persistente y documentación del agente
-│   ├── catalog.md           # Catálogo Completo de Capacidades (38 agentes y skills)
+│   ├── catalog.md           # Catálogo Completo de Capacidades (36 agentes y skills)
 │   ├── adr/                 # Registros de Decisiones Arquitectónicas (ADRs 001-021)
 │   ├── architecture/        # Guías profundas de arquitectura y adaptadores
 │   ├── contracts/           # Contratos formales congelados para evaluación

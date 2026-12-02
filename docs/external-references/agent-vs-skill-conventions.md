@@ -46,8 +46,8 @@ Create a **Skill** when the goal is to define **procedural knowledge, guidelines
 Create an **Agent** when a workflow requires **multi-skill orchestration, isolated context execution, or heavy background processing**.
 
 ### Ideal Use Cases:
-1. **Multi-Skill Pipeline & Review Orchestrators:** Workflows that coordinate multiple distinct skills in sequence or in parallel (e.g., `ami-pr-reviewer` orchestrating peer/self review analysis across subagents, `ami-doc-architect` coordinating documentation + deep research + learnings extraction, `ami-repo-auditor` running technical debt + dependencies + quality audits, or `ami-release-manager` managing release lifecycles).
-2. **Context-Heavy Explorations & Researches:** Tasks requiring hundreds of search/read steps that would contaminate or overflow the main conversation context (e.g., repository-wide health monitoring via `ami-repo-auditor`, codebase historical context gathering via `ami-doc-architect`).
+1. **Multi-Skill Pipeline & Review Orchestrators:** Workflows that coordinate multiple distinct skills in sequence or in parallel (e.g., `ami-pr-reviewer` orchestrating peer/self review analysis across subagents, `ami-repo-auditor` running technical debt + dependencies + quality audits, or `ami-release-manager` managing release lifecycles).
+2. **Context-Heavy Explorations & Researches:** Tasks requiring hundreds of search/read steps that would contaminate or overflow the main conversation context (e.g., repository-wide health monitoring via `ami-repo-auditor`).
 3. **Isolated Parallel Workers:** Spawning multiple concurrent subagents to debate ideas or execute independent sub-tasks (e.g., `ami-expert-council`).
 
 ### Why use an Agent:
@@ -78,7 +78,7 @@ Orchestrators must apply conditional gating before invoking subagents:
 
 ## 🚫 Anti-Patterns to Avoid
 
-1. **Single-Skill Wrapper Agents:** Creating an agent whose *only* instruction is to invoke a single skill without adding any orchestration, sub-context isolation, or multi-skill pipeline value (e.g., the obsolete `ami-commit-assistant`). Fusing the wrapper into the skill is vastly superior. In contrast, multi-skill orchestrator agents like `ami-doc-architect` and `ami-repo-auditor` represent best practices because they integrate triads of complementary skills, isolate high-volume file readings into worker context windows, and apply threshold-gated parallel fan-out.
+1. **Single-Skill Wrapper Agents:** Creating an agent whose *only* instruction is to invoke a single skill without adding any orchestration, sub-context isolation, or multi-skill pipeline value (e.g., the obsolete `ami-commit-assistant`). Fusing the wrapper into the skill is vastly superior. `ami-doc-architect` became such a wrapper once the documentation skills were fused into `ami-manage-docs`, and was folded back into that skill. In contrast, multi-skill orchestrator agents like `ami-repo-auditor` represent best practices because they integrate several complementary skills, isolate high-volume file readings into worker context windows, and apply threshold-gated parallel fan-out.
 2. **Over-Fragmenting Skills:** Creating micro-skills for basic 1-step actions that belong in a single comprehensive skill (e.g., having separate `doc-architect` and `doc-updater` skills instead of a unified `ami-manage-docs`).
 3. **Duplicating Checks in Agent and Skill:** Having the orchestrator agent perform manual CLI checks before invoking a skill that performs the exact same checks. The skill MUST remain the single source of truth for domain logic.
 

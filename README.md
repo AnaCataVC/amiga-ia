@@ -73,19 +73,19 @@ When running `amiga-ia-setup`, the CLI wizard populates your home directory with
 
 ```text
 ~/.claude/                          # Claude Code Global Configuration
-├── skills/ami-*/SKILL.md           # Declarative Skills (25 directories)
-├── agents/ami-*.md                 # Autonomous Subagents (13 profiles)
+├── skills/ami-*/SKILL.md           # Declarative Skills (24 directories)
+├── agents/ami-*.md                 # Autonomous Subagents (12 profiles)
 ├── settings.json                   # Merged Hooks (PreToolUse, PostToolUse)
 └── settings.json.amiga-backup      # Safe original settings backup
 
 ~/.gemini/config/                   # Antigravity (Gemini) Global Configuration
-├── skills/ami-*/SKILL.md           # Declarative Skills (25 directories)
-├── agents/ami-*.md                 # Autonomous Subagents (13 profiles)
+├── skills/ami-*/SKILL.md           # Declarative Skills (24 directories)
+├── agents/ami-*.md                 # Autonomous Subagents (12 profiles)
 └── rules/ami-rules.md              # Declarative Operational Rules
 
-~/.agents/skills/                   # Codex Global Skills (25 directories)
+~/.agents/skills/                   # Codex Global Skills (24 directories)
 ~/.codex/                           # Codex Global Configuration
-├── agents/ami-*.toml               # Custom Subagents in TOML format (13 profiles)
+├── agents/ami-*.toml               # Custom Subagents in TOML format (12 profiles)
 ├── AGENTS.md                       # Merged Behavioral Rules (Optional)
 └── hooks.json                      # Optional Lifecycle Hooks
 ```
@@ -97,7 +97,7 @@ To cleanly detach Amiga IA from your AI coding environments:
 
 ### 3. Technologies & Architectural Innovations
 * **Agent Skills (XML + Markdown Lazy Loading):** A token-efficient architecture where an index of available tools is compiled into the system prompt, allowing AI models to open and consume imperative skill instructions only when actively required.
-* **Multi-Skill Parallel Orchestration (ADR-002):** Decentralized subagent profiles (such as `ami-pr-reviewer`, `ami-doc-architect`, and `ami-repo-auditor`) coordinate parallel worker threads to scan codebase technical debt, verify pre-push consistency, and review code concurrently.
+* **Multi-Skill Parallel Orchestration (ADR-002):** Decentralized subagent profiles (such as `ami-pr-reviewer`, `ami-release-manager`, and `ami-repo-auditor`) coordinate parallel worker threads to scan codebase technical debt, verify pre-push consistency, and review code concurrently.
 * **Double-Blind Cleanroom TDD Triad (ADR-012, ADR-017):** Decoupled implementer (`ami-cleanroom-builder`) and QA tester (`ami-cleanroom-tester`) subagents mediated by `ami-cleanroom-arbiter` operating strictly across frozen interface contracts (`docs/contracts/`), eliminating test overfitting and confirmation bias.
 * **Tri-Ecosystem Distribution & Semantic Compiler (ADR-014, ADR-015, ADR-016):** Transforms canonical Markdown sources into platform-native formats across Anthropic Claude Code (`~/.claude/`), Google Antigravity (`~/.gemini/config/`), and OpenAI Codex (`~/.agents/` & `~/.codex/`), compiling native TOML subagent manifests and performing dynamic path expansion (`__AMIGA_CODEX_SKILLS_DIR__`).
 * **Dual-Mode Code Review & Adversarial Falsification (ADR-006, ADR-013):** Proactive adversarial auditing (`ami-adversarial-verifier`) evaluating PRs through dual review modes (Static Code Review vs. Full Dynamic Review with test execution) and 5-dimension blind-spot probes to eliminate false positives.
@@ -128,7 +128,7 @@ npm run benchmark:cleanroom # Validates Cleanroom TDD (0% confirmation bias)
 > 📊 Detailed methodology, evaluation contracts, and raw metrics are documented in [benchmarks/README.md](benchmarks/README.md) and the generated [BENCHMARK_REPORT.md](benchmarks/results/BENCHMARK_REPORT.md).
 
 ### 5. Flagship Capabilities & Agent Profiles
-Amiga IA encompasses **38 built-in capabilities** (13 autonomous subagents and 25 declarative skills) strictly utilizing the `ami-` namespace prefix to prevent collisions with external ecosystems.
+Amiga IA encompasses **36 built-in capabilities** (12 autonomous subagents and 24 declarative skills) strictly utilizing the `ami-` namespace prefix to prevent collisions with external ecosystems.
 
 The matrix below highlights the core **flagship agents and skills** that drive the primary autonomous workflows:
 
@@ -147,7 +147,7 @@ The matrix below highlights the core **flagship agents and skills** that drive t
 | **ami-design-ux** | Skill | Master UX architect designing interaction models, user journeys, the 5 essential states, and microcopy (`docs/ux/`). |
 | **ami-prototype-ui** | Skill | Rapid scaffolding of self-contained, interactive HTML5 and Tailwind CSS UI mockups and screen prototypes (`docs/mockups/`). |
 
-> 📚 **Complete Catalog:** For the exhaustive reference, detailed schemas, and domain categorization of all 38 autonomous agents and declarative skills, see the [Full Capabilities Catalog](docs/catalog.md) ([Español](docs/catalog.es.md)).
+> 📚 **Complete Catalog:** For the exhaustive reference, detailed schemas, and domain categorization of all 36 autonomous agents and declarative skills, see the [Full Capabilities Catalog](docs/catalog.md) ([Español](docs/catalog.es.md)).
 
 ### 6. Key Learnings (Developer Takeaways)
 Building and scaling Amiga IA through its evolution into a fully agentic ecosystem yielded significant engineering lessons:
@@ -173,7 +173,7 @@ amiga-ia/
 │   ├── cleanroom-tdd/       # Double-Blind Cleanroom vs Single-Agent benchmark
 │   └── results/             # Raw metrics & generated BENCHMARK_REPORT.md
 ├── docs/                    # Persistent agent memory & documentation tree
-│   ├── catalog.md           # Full Capabilities Catalog (38 agents & skills)
+│   ├── catalog.md           # Full Capabilities Catalog (36 agents & skills)
 │   ├── adr/                 # Architectural Decision Records (ADRs 001-021)
 │   ├── architecture/        # Deep structural & adapter engineering guides
 │   ├── contracts/           # Formal Cleanroom TDD interface contracts

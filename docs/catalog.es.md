@@ -2,7 +2,7 @@
 
 [English](catalog.md) | [Español](catalog.es.md)
 
-Especificación completa y matriz funcional de las **38 capacidades (13 subagentes autónomos y 25 skills declarativas)** incluidas en el ecosistema Amiga IA. Todas las capacidades se adhieren estrictamente al prefijo de espacio de nombres `ami-`.
+Especificación completa y matriz funcional de las **36 capacidades (12 subagentes autónomos y 24 skills declarativas)** incluidas en el ecosistema Amiga IA. Todas las capacidades se adhieren estrictamente al prefijo de espacio de nombres `ami-`.
 
 ---
 
@@ -16,7 +16,7 @@ Subagentes autónomos y skills que coordinan flujos de trabajo multi-hilo, reali
 | **`ami-pr-reviewer`** | Agente | Orquestador de revisión de PRs que evalúa cambios mediante modos duales (Revisión Estática vs Revisión Dinámica con ejecución de tests), ingestión de contexto y trazabilidad adversarial. |
 | **`ami-adversarial-verifier`** | Agente | Revisor de contexto limpio que evalúa únicamente el diff y los requerimientos, buscando defectos basados en evidencia para eliminar el sesgo de confirmación. |
 | **`ami-change-validator`** | Agente | Validador de cambios y preparación de PR en solo lectura. Ejecuta verificaciones de calidad, dependencias y tests, y en modo `pr` evalúa tamaño, conflictos, desfase documental y borrador de PR. |
-| **`ami-expert-council`** | Agente | Convoca un consejo de subagentes especializados para debatir y someter a prueba de estrés propuestas arquitectónicas desde perspectivas ortogonales en un solo pase. |
+| **`ami-expert-council`** | Agente | Evalúa opciones arquitectónicas en competencia desde vectores ortogonales (simplicidad, escala y resiliencia, red team adversarial) en un solo pase estructurado, sin lanzar subagentes, y recomienda una indicando las condiciones que cambiarían la recomendación. |
 | **`ami-ship-change`** | Skill | Orquestador en sesión principal con modos `commit-only`, `push` y `pr`. Planifica Conventional Commits estructurados y coordina validación y autorrevisión en paralelo, verificación adversarial, push remoto y creación de PR con confirmaciones numeradas. |
 | **`ami-review-self-pr`** | Skill | Actúa como un Ingeniero Senior riguroso auditando código local en curso, aplicando sondeos de 5 dimensiones (`[Blind-Spot Probe]`) y ciclos de remediación autónoma. |
 | **`ami-review-peer-pr`** | Skill | Realiza revisiones de código en PRs de compañeros con trazabilidad hacia criterios de aceptación y auditorías de falsificación (`[Falsification Check]`) para eliminar falsas alarmas. |
@@ -35,7 +35,6 @@ Componentes que aplican el aislamiento estricto de Ingeniería de Software Clean
 | **`ami-cleanroom-builder`** | Agente | Implementador de código de producción para TDD Cleanroom. Escribe código estrictamente a partir de contratos formales sin acceso al código de los tests. |
 | **`ami-cleanroom-tester`** | Agente | Diseñador de pruebas de caja negra para TDD Cleanroom. Genera tests de límites y casos negativos estrictamente a partir de contratos, aislado del código de producción. |
 | **`ami-orchestrate-cleanroom`** | Skill | Flujo de orquestación de TDD Cleanroom. Clarifica especificaciones, congela contratos de interfaz formales, despacha agentes aislados y coordina ciclos de arbitraje. |
-| **`ami-design-test-strategy`** | Skill | Diseña estrategias de prueba integrales, distribución de pirámide de testing (Unit, Integration, E2E), límites de simulación (mocking) y quality gates antes de codificar. |
 | **`ami-create-tests`** | Skill | Genera pruebas unitarias y de regresión enfocadas en código recién modificado que carece de cobertura automatizada. |
 
 ---
@@ -47,7 +46,6 @@ Herramientas para auditar deuda técnica, gestionar registros de decisiones arqu
 | Componente | Tipo | Responsabilidad y Capacidades |
 |---|---|---|
 | **`ami-repo-auditor`** | Agente | Orquestador maestro que evalúa concurrentemente deuda técnica, higiene de dependencias y vulnerabilidades de seguridad en todos los módulos del repositorio. |
-| **`ami-doc-architect`** | Agente | Orquestador maestro de documentación. Coordina la creación de documentación técnica, auditorías de obsolescencia, investigación de contexto y extracción de aprendizajes. |
 | **`ami-release-manager`** | Agente | Orquestador central que calcula etiquetas de versión semántica, redacta notas de lanzamiento bilingües y automatiza publicaciones en GitHub Releases. |
 | **`ami-discover-ai-agents`** | Skill | Audita repositorios para descubrir skills y subagentes de dominio, generando configuraciones nativas para Antigravity, Claude Code y Codex. |
 | **`ami-discover-automations`** | Skill | Escanea el repositorio en busca de pipelines de CI/CD, scripts de empaquetado y tareas de dominio, detectando oportunidades de automatización de alto ROI. |

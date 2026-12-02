@@ -42,7 +42,7 @@ ami list            # muestra el catálogo del ecosistema y el estado local de a
 
 ## 3. Domain Packs y Extensiones de Runtime
 
-Amiga IA organiza sus **38 capacidades** (13 subagentes y 25 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
+Amiga IA organiza sus **36 capacidades** (12 subagentes y 24 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
 
 ```text
 Ecosistema AMIGA IA
@@ -69,7 +69,16 @@ ami add ui
 
 # Desactivar un paquete opcional:
 ami remove data
+
+# Limitar add/remove a algunos asistentes (claude, antigravity, codex):
+ami add data --assistants claude
+ami remove ui -a antigravity,codex
+
+# Elegir packs distintos por asistente al instalar:
+amiga-ia-setup -a claude,antigravity -y --packs claude=essential,ui --packs antigravity=essential
 ```
+
+La selección de packs queda guardada por asistente en su recibo de instalación. Si después instalas sin `--packs`, cada asistente mantiene su selección anterior, y la instalación interactiva pregunta si quieres los mismos packs para todos los asistentes. Algunos packs delegan en packs opcionales (`uses` en `registry/packs.json`). Si uno de esos no está instalado para un asistente, el instalador muestra una advertencia y esos pasos se hacen inline.
 
 > [!IMPORTANT]
 > El paquete `essential` contiene las capacidades base de ingeniería de software, pruebas, higiene de git y Cleanroom TDD. No puede desactivarse individualmente; utiliza `ami uninstall` para remover Amiga IA por completo.
@@ -106,7 +115,7 @@ El diagnóstico audita de forma exhaustiva:
 1. **Paridad de Versiones:** Comprueba que los entornos locales coincidan con la versión del paquete CLI ejecutado.
 2. **Actualizaciones en NPM:** Verifica si existe una versión más reciente publicada en el registro de NPM.
 3. **Integridad del Plugin (Antigravity):** Confirma la estructura de manifiestos, assets e iconos en `~/.gemini/config/plugins/amiga-ia`.
-4. **Validación de YAML Frontmatter:** Inspecciona las 26 skills y 13 subagentes verificando esquemas (`name:`, `description:`, `allowed-tools:`, permisos de escritura y delegación).
+4. **Validación de YAML Frontmatter:** Inspecciona las 26 skills y 12 subagentes verificando esquemas (`name:`, `description:`, `allowed-tools:`, permisos de escritura y delegación).
 5. **Sintaxis y Compatibilidad de Hooks:** Valida `settings.json` y `hooks.json`, alertando si hay scripts de bash en Windows o powershell en Linux.
 6. **Integración de Reglas:** Revisa los bloques delimitados en `CLAUDE.md`, `AGENTS.md` y `rules/ami-rules.md`.
 7. **Extensiones de Runtime (Claude Code):** Inspecciona los mods instalados en `~/.claude/mods/`.

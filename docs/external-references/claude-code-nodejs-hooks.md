@@ -40,7 +40,7 @@ To register a Node.js hook, use the `command` field in `settings.json`. You can 
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",

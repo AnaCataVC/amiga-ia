@@ -63,7 +63,6 @@ The root `plugin.json` uses explicit `skills` and `agents` fields to declare all
   "description": "Universal declarative skills for agents",
   "skills": ["./skills/"],
   "agents": [
-    "./agents/ami-doc-architect.md",
     "./agents/ami-expert-council.md",
     "./agents/ami-change-validator.md",
     "./agents/ami-pr-reviewer.md",
@@ -153,7 +152,7 @@ The repository supports distinct hook execution engines to ensure seamless guard
 | File / Folder | Engine / Distribution Path | Consumed By / Description |
 |---|---|---|
 | `hooks.json` (repo root) | **Bash Engine (Default / POSIX)** | Configures lightweight parameter-driven executions (`bash ./hooks/scripts/ami-hooks.sh -e PreToolUse`). Replaced legacy inline commands to cut hook token overhead from ~150 to ~15 tokens per command. |
-| `hooks-pwsh.json` | **PowerShell Engine (Windows / Pwsh)** | Configures lightweight parameter-driven executions (`pwsh -File ./hooks/scripts/ami-hooks.ps1 -Event PreToolUse`). Replaced legacy inline commands (ADR-004) to prevent Windows deduplication bugs and cut hook token overhead from ~200 to ~15 tokens per command. |
+| `hooks-pwsh.json` | **PowerShell Engine (Windows / Pwsh)** | Configures lightweight parameter-driven executions (`pwsh -File ./hooks/scripts/ami-hooks.ps1 -Event PreToolUse`; the installer writes the Claude form as exec `command` plus `args` with `-Platform claude`, see ADR-023). Replaced legacy inline commands (ADR-004) to prevent Windows deduplication bugs and cut hook token overhead from ~200 to ~15 tokens per command. |
 | `hooks/scripts/ami-hooks.sh` | **Externalized Bash Runtime Script** | Unified execution script handling POSIX event interceptions cleanly on macOS and Linux without embedding massive command strings in configuration files. |
 | `hooks/scripts/ami-hooks.ps1` | **Externalized PowerShell Runtime Script** | Unified execution script handling PowerShell event interceptions with defensive `try/catch` logic and `ConvertFrom-Json` regex fallbacks without requiring WSL or Unix binaries. |
 | `hooks/scripts/ami-*.js` | **Universal Node.js Engine (Cross-Platform)** | Zero-dependency Node.js execution scripts that run reliably across Windows, macOS, and Linux without external binaries. |

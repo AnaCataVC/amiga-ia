@@ -68,7 +68,6 @@ Codex subagents are invoked through the Codex multi-agent runtime using the conf
 | `ami-cleanroom-builder` | `Bash, Read, Grep, Write, Edit` | No (Leaf worker) | Inherited (Workspace-Write) | Implements production code strictly from frozen contract |
 | `ami-cleanroom-tester` | `Bash, Read, Grep, Write, Edit` | No (Leaf worker) | Inherited (Workspace-Write) | Generates black-box test suites strictly from frozen contract |
 | `ami-data-scientist` | `Bash, Read, Grep, Agent, Write, Edit` | Yes | Inherited (Workspace-Write) | Orchestrates SQL optimization, EDA profiling, and dashboard generation |
-| `ami-doc-architect` | `Bash, Read, Grep, WebSearch, Agent, Write, Edit` | Yes | Inherited (Workspace-Write) | Orchestrates documentation architecture, sync, and knowledge audits |
 | `ami-release-manager` | `Bash, Read, Grep, Write, Edit` | No | Inherited (Workspace-Write) | Semantic version bumping, bilingual release notes, and tag publishing |
 | `ami-tech-lead` | `Bash, Read, Grep, WebSearch, WebFetch, Agent, Write, Edit` | Yes | Inherited (Workspace-Write) | Master greenfield/feature architecture and planning orchestrator |
 | `ami-ui-builder` | `Bash, Read, Grep, Edit, Write` | No (Leaf worker) | Inherited (Workspace-Write) | Interactive HTML5/Tailwind mockups, UI prototypes, and living specs |
