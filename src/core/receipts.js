@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { loadRegistry } = require('./registry');
 
 function getReceiptPath(targetDir) {
   return path.join(targetDir, '.amiga-version.json');
@@ -33,6 +34,8 @@ function saveReceipt(targetDir, data) {
     installedPacks: Array.isArray(data.installedPacks)
       ? Array.from(new Set(data.installedPacks))
       : (existing.installedPacks || ['essential']),
+    // Every write records the packs that existed, so a later deselection of a split pack sticks.
+    knownPacks: Object.keys(loadRegistry().packs || {}),
     installedExtensions: data.installedExtensions !== undefined
       ? data.installedExtensions
       : (existing.installedExtensions || {}),

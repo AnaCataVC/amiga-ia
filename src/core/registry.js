@@ -101,7 +101,21 @@ function getMissingPackUses(packIds, registry = null) {
   return missing;
 }
 
+// A pack carved out of another (`splitFrom`) stays selected for installs whose receipt predates
+// the split, so updating never silently drops capabilities the user already had. `knownPacks`
+// is the pack list the receipt was written against; a pack missing from it is new to that install.
+function migratePackSelection(installedPacks, knownPacks, registry = null) {
+  const reg = registry || loadRegistry();
+  const known = new Set(Array.isArray(knownPacks) ? knownPacks : []);
+  const selected = new Set(installedPacks);
+  for (const pack of Object.values(reg.packs || {})) {
+    if (pack.splitFrom && selected.has(pack.splitFrom) && !known.has(pack.id)) selected.add(pack.id);
+  }
+  return normalizePackList([...selected], reg);
+}
+
 module.exports = {
+  migratePackSelection,
   REGISTRY_PATH,
   loadRegistry,
   normalizeTargetName,

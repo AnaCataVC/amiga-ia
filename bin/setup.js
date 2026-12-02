@@ -20,7 +20,7 @@ const sourceCodexAgentsDir = path.join(__dirname, '../codex/agents');
 const sourceRulesDir = path.join(__dirname, '../rules');
 const sourceSettingsPath = path.join(__dirname, '../hooks.json');
 const { translateFrontmatter, hasWriteCapabilities, hasAgentCapabilities } = require('../adapters/capability_translator');
-const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getDefaultPacks, getMissingPackUses } = require('../src/core/registry');
+const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeAssistant, normalizePackList, getDefaultPacks, getMissingPackUses, migratePackSelection } = require('../src/core/registry');
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
 const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles, getOwnedAmigaNames } = require('../src/core/installer');
@@ -506,6 +506,7 @@ function saveVersionManifest(targetDir, version, extra = {}) {
       installedAt: existing.installedAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       installedPacks: Array.isArray(extra.installedPacks) ? Array.from(new Set(extra.installedPacks)) : (existing.installedPacks || ['essential', 'data', 'ui']),
+      knownPacks: Object.keys(loadRegistry().packs || {}),
       installedExtensions: extra.installedExtensions || existing.installedExtensions || {},
       files: extra.files || existing.files || []
     }, null, 2);
@@ -1197,7 +1198,7 @@ function assistantTargetDir(assistant) {
 function previousPacksFor(assistant) {
   const receipt = loadReceipt(assistantTargetDir(assistant));
   return receipt && Array.isArray(receipt.installedPacks) && receipt.installedPacks.length > 0
-    ? normalizePackList(receipt.installedPacks)
+    ? migratePackSelection(receipt.installedPacks, receipt.knownPacks)
     : normalizePackList(getDefaultPacks());
 }
 
