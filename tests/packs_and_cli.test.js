@@ -8,7 +8,7 @@ const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeA
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
 const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles } = require('../src/core/installer');
-const { ASSISTANT_PROMPT_OPTIONS, DEFAULT_ASSISTANT_CHOICES, parseInstallArgs } = require('../bin/setup');
+const { ASSISTANT_PROMPT_OPTIONS, DEFAULT_ASSISTANT_CHOICES, getPackPromptOptions, parseInstallArgs } = require('../bin/setup');
 
 describe('Amiga IA Ecosystem Registry & Pack Resolution Tests', () => {
 
@@ -159,9 +159,12 @@ describe('Amiga IA CLI Argument Parsing Tests', () => {
   });
 
   test('parseInstallArgs handles --all and --essential-only convenience flags', () => {
+    const allPackIds = Object.keys(loadRegistry().packs);
     const resAll = parseInstallArgs(['--all']);
-    assert.deepStrictEqual(resAll.packs, ['essential', 'data', 'ui']);
+    assert.deepStrictEqual(resAll.packs, allPackIds);
     assert.strictEqual(resAll.installAll, true);
+
+    assert.deepStrictEqual(getPackPromptOptions().map(o => o.value), allPackIds);
 
     const resEss = parseInstallArgs(['--essential-only']);
     assert.deepStrictEqual(resEss.packs, ['essential']);
