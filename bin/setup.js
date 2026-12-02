@@ -1170,7 +1170,7 @@ function parseInstallArgs(args = []) {
   }
 
   if (parsed.installAll) {
-    parsed.packs = ['essential', 'data', 'ui'];
+    parsed.packs = normalizePackList(Object.keys(loadRegistry().packs || {}));
   } else if (parsed.essentialOnly) {
     parsed.packs = ['essential'];
   }
@@ -1182,11 +1182,13 @@ function parseInstallArgs(args = []) {
   return parsed;
 }
 
-const PACK_PROMPT_OPTIONS = [
-  { label: 'Essential Engineering (essential) — Core architecture, testing, cleanroom, quality, git, docs', value: 'essential' },
-  { label: 'Data & Analytics (data) — Data science profiling, SQL optimization, dashboards', value: 'data' },
-  { label: 'UI & UX Engineering (ui) — Design heuristics, living prototypes, token consistency', value: 'ui' }
-];
+function getPackPromptOptions() {
+  const packs = loadRegistry().packs || {};
+  return Object.entries(packs).map(([id, pack]) => ({
+    label: `${pack.name || id} (${id}) — ${pack.description || ''}`,
+    value: id
+  }));
+}
 
 const ASSISTANT_LABELS = { claude: 'Claude Code', antigravity: 'Antigravity', codex: 'Codex' };
 
@@ -1203,7 +1205,7 @@ function previousPacksFor(assistant) {
 }
 
 async function promptPacks(message, initialValues) {
-  const chosen = await multiselect({ message, options: PACK_PROMPT_OPTIONS, initialValues, required: true });
+  const chosen = await multiselect({ message, options: getPackPromptOptions(), initialValues, required: true });
   if (isCancel(chosen)) process.exit(0);
   return chosen;
 }
@@ -2056,6 +2058,7 @@ if (require.main === module) {
   module.exports = {
     ASSISTANT_PROMPT_OPTIONS,
     DEFAULT_ASSISTANT_CHOICES,
+    getPackPromptOptions,
     parseInstallArgs,
     runInstall,
     runAdd,
