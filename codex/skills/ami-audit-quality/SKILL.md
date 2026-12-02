@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Grep, Glob, Edit, Write
 
 # Skill: Push Quality Auditor
 
-When invoked, act as a strict Code Reviewer focused on code verification by execution, security, data schema consistency, structural integrity, and linguistic consistency.
+When invoked, act as a strict Code Reviewer focused on code verification by execution, security, data schema consistency, structural integrity, and comment and convention consistency.
 
 Everything else reviews by reading; this skill begins by reviewing through execution.
 

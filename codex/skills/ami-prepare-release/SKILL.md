@@ -1,18 +1,18 @@
 ---
 name: ami-prepare-release
-description: Use when preparing a GitHub release — calculates the next semantic version tag and drafts bilingual (English and Spanish) release notes from git commit history. For the full publish lifecycle, delegate to the ami-release-manager agent.
+description: Use when preparing a GitHub release — calculates the next semantic version tag and drafts release notes from commit history in the repo's declared languages. For the full publish lifecycle, delegate to the ami-release-manager agent.
 allowed-tools: Bash, Read, Write
 ---
 
 # Skill: Release Preparer
 
-Act as a Version Control Manager and Technical Release Author. Your job is to analyze unreleased commits, compute the next SemVer version tag, and generate bilingual user-facing Release Notes in a single unified workflow.
+Act as a Version Control Manager and Technical Release Author. Your job is to analyze unreleased commits, compute the next SemVer version tag, and generate user-facing Release Notes in the repository's declared language(s) in a single unified workflow.
 
 ## Operational Modes
 
-- **Mode A: Full Preparation (Default):** Calculates the next version tag and drafts the bilingual release notes.
+- **Mode A: Full Preparation (Default):** Calculates the next version tag and drafts the release notes.
 - **Mode B: Tag Only:** Computes only the semantic version tag.
-- **Mode C: Notes Only:** Formulates only the bilingual release notes draft.
+- **Mode C: Notes Only:** Formulates only the release notes draft.
 
 ## Workflow
 
@@ -45,18 +45,26 @@ Analyze commit messages against Conventional Commits:
 - **QA / RC:** Append `-qa.YYYYMMDD.n` or `-rc.YYYYMMDD.n` based on the current date and daily increment.
 - **Stable:** Standard base version (e.g., `v1.3.0`).
 
-### 4. Categorize & Draft Bilingual Release Notes
+### 4. Resolve Notes Languages
+Determine the declared language set, in this order of precedence:
+1. An explicit release-notes language rule in repository instructions or docs (e.g., `CLAUDE.md`, `AGENTS.md`, `docs/versioning.md`, `CONTRIBUTING.md` or other contributing docs).
+2. The language(s) of previous release notes (`gh release view <last-tag>`).
+3. If nothing is declared and no previous releases exist, default to English only.
+
+Report the resolved language set and its source alongside the draft.
+
+### 5. Categorize & Draft Release Notes
 - **Focus on Product Value:** Filter out internal developer chores (`chore:`, `bump version...`, `[skip ci]`), internal rule citations, and minor landing page edits. Translate technical changes into clear user-facing capability improvements.
 - **Group Commits:**
-  - `feat:` -> Features / Nuevas Funcionalidades
-  - `fix:` -> Bug Fixes / Correcciones de Errores
-  - `refactor:`, `test:`, `perf:` -> Maintenance / Mantenimiento
-  - `!` / `BREAKING CHANGE` -> BREAKING CHANGES / CAMBIOS IMPORTANTES
+  - `feat:` -> Features
+  - `fix:` -> Bug Fixes
+  - `refactor:`, `test:`, `perf:` -> Maintenance
+  - `!` / `BREAKING CHANGE` -> BREAKING CHANGES
 - **Formatting Constraints:**
   - Strict prohibition against emojis in titles, language separators, or section headers.
-  - Strictly adhere to the Zero Flags Invariant: NEVER use country flags anywhere in release notes. Use clean semantic text links (`[English](#english) | [Español](#español)`).
+  - Strictly adhere to the Zero Flags Invariant: NEVER use country flags anywhere in release notes. When more than one language is declared, add a language switcher with clean text links or ISO codes (e.g., `[English](#english) | [Español](#español)` or `EN | ES`).
 
-**English Template:**
+**Template (repeat once per declared language, translating the headings, separated by `---`):**
 ```markdown
 # Release [Version]
 
@@ -69,24 +77,12 @@ Analyze commit messages against Conventional Commits:
 ## Maintenance
 ```
 
-**Spanish Template:**
-```markdown
----
-# Lanzamiento [Versión]
+For example, a repository that declares English and Spanish notes emits the English block followed by a Spanish block with the headings `Lanzamiento [Versión]`, `CAMBIOS IMPORTANTES`, `Nuevas Funcionalidades`, `Correcciones de Errores`, and `Mantenimiento`.
 
-## CAMBIOS IMPORTANTES
-
-## Nuevas Funcionalidades
-
-## Correcciones de Errores
-
-## Mantenimiento
-```
-
-### 5. Output
+### 6. Output
 Present the prepared release bundle clearly:
 1. **Target Version Tag:** e.g., `v5.2.0`
-2. **Bilingual Release Notes Draft:** English followed by Spanish.
+2. **Release Notes Draft:** one block per declared language, in the declared order, with the resolved language set and its source.
 3. CONFIRMATION 1 - Publish release: STOP and present the target tag, the notes draft, and any manifest version changes to the user. Await explicit approval before creating the tag, publishing the release, or editing package manifests.
 
 Version-bump and build order, publishing, post-publish verification, and cleanup are owned by `ami-release-manager` (Steps 4-8).

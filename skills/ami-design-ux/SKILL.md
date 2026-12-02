@@ -114,7 +114,7 @@ Audit the interaction against core usability principles:
    ```
 3. **Handoff to Presentation & Implementation Layers:**
    - **To `ami-prototype-ui` / `ami-ui-builder`:** Provide the path `docs/ux/<feature-slug>.md`. The prototyper reads the 5-state matrix to add interactive state toggles (state pills) to the HTML5 mockup in `docs/mockups/<feature-slug>.html`.
-   - **To `ami-cleanroom-builder`:** The frontend developer uses the microcopy and state matrix as the definitive contract for component state handling.
+   - **To `ami-cleanroom-builder` (when the Cleanroom pack is installed) or whoever implements the UI:** The frontend developer uses the microcopy and state matrix as the definitive contract for component state handling.
    - **To `ami-audit-ui-consistency`:** Ensures the resulting UI code reflects the button hierarchy, destructive styling, and accessible labelling defined in the UX specification.
 
 ---

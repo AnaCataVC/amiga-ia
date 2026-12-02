@@ -19,7 +19,7 @@ When invoked to perform an overall repository audit, clean up tech debt, or insp
 ### 2. Capability Discovery (Repository Agents & Skills)
 - Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.github/agents/`, and `.gemini/agents/` to discover repository-native worker subagents or domain skills (e.g., schema validators, security linters), and honor any domain-specific reviewers declared in `CLAUDE.md` or `AGENTS.md`.
 - Prioritize discovered repository-native agents and skills over generic workers to uphold local engineering invariants.
-- When evaluating AI capability gaps across the repository, consult `skills/ami-discover-ai-agents/SKILL.md`.
+- When evaluating AI capability gaps across the repository, consult `skills/ami-discover-ai-agents/SKILL.md` when installed (it ships in an optional pack).
 
 ### 3. Non-Redundant Audit Topology & Leaf Fan-Out
 Separate repository-wide checks from per-module workers so lockfiles, linters, and test suites are never executed multiple times:
@@ -28,8 +28,8 @@ Separate repository-wide checks from per-module workers so lockfiles, linters, a
 - **Dependency Hygiene & Vulnerability Audit (Once Repo-Wide):** Run `skills/ami-analyze-dependencies/SKILL.md` ONCE at the repository root (via `Skill` or a single dedicated subagent). Lockfiles and manifests are root- or workspace-scoped; never repeat dependency audits per module.
 - **Per-Module Leaf Workers (Architectural Debt & Automation Toil Only):** For multi-module codebases, launch concurrent leaf workers (`Agent`) per module using the **Skill-Injection pattern** solely for:
   - **Architectural Debt Inspection:** `skills/ami-scan-tech-debt/SKILL.md` (contract erosion, de-facto vs. enforced gating, swallowed errors, centralization gaps, over-engineering).
-  - **Automations & Toil Discovery:** `skills/ami-discover-automations/SKILL.md` (CI/CD inventory, task runners, manual toil elimination).
-- **Leaf-Worker Isolation & Graceful Fallback:** Leaf workers MUST NEVER spawn nested subagents or re-invoke repo-wide dependency or mechanical checks—all delegations originate exclusively here. For small repositories (fewer than 3 modules) or when nested subagent spawning (`Agent`) is unavailable in the active runtime, run module checks sequentially in-context and include a `Gaps:` note documenting any degraded isolation.
+  - **Automations & Toil Discovery:** `skills/ami-discover-automations/SKILL.md` (CI/CD inventory, task runners, manual toil elimination) when installed; it ships in an optional pack, so otherwise skip this worker and note it under `Gaps`.
+- **Leaf-Worker Isolation & Graceful Fallback:** Leaf workers MUST NEVER spawn nested subagents or re-invoke repo-wide dependency or mechanical checks—all delegations originate exclusively here. For small repositories (fewer than 3 modules) or when the delegation tool is not available in this context (nesting-depth limit reached, nesting disabled, or delegation not granted in this agent's tool list), run module checks sequentially in-context and include a `Gaps:` note documenting any degraded isolation.
 - **Mechanical vs. Architectural Separation:** Leave unused imports, dead variables, formatting, and lint defects to automated tools rather than manual line-by-line reading. Do NOT catalogue individual `TODO`/`FIXME`/`HACK` comments one-by-one; report at most a single volume summary line if comment accumulation is excessive.
 
 ### 4. Executive Health Scorecard Reporting (Read-Only)

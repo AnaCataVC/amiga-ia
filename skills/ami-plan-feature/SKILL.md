@@ -68,7 +68,7 @@ When invoked to plan a feature, you MUST follow this sequence:
 - Once the user approves the plan, track progress using the platform's native step checklist or a `task.md` artifact.
 - Execute the steps sequentially, or delegate independent work streams to specialized subagents or parallel workflow runners supported by the active platform. If multi-agent delegation is not supported by the environment, execute the steps directly.
 - **Double-Blind Cleanroom Delegation Protocol:**
-  - For modules designated for Cleanroom TDD in the approved plan, invoke `ami-orchestrate-cleanroom` (View `skills/ami-orchestrate-cleanroom/SKILL.md`).
+  - For modules designated for Cleanroom TDD in the approved plan, invoke `ami-orchestrate-cleanroom` (View `skills/ami-orchestrate-cleanroom/SKILL.md`). It ships in an optional pack: if it is not installed, say so in the plan, implement those modules with tests written first from the frozen contract, and recommend installing the pack for the double-blind isolation.
   - Directly inject pre-ingested ADR invariants, external research context (`docs/external-references/`), and target interface requirements into the prompt so the cleanroom inception phase builds upon established decisions without redundant inquiries.
   - Await the cleanroom completion report (contract frozen, isolated builder and black-box tester converged, arbitration resolved) before continuing subsequent integration steps in `task.md`.
 - **Worker Context Injection:** When delegating other tasks to subagents, **inject the specific task requirements, relevant ADR constraints, and target file paths directly into their prompt** so worker agents do not waste tokens re-discovering repository context.

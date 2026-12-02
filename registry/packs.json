@@ -1,15 +1,20 @@
 {
   "schemaVersion": "1.0.0",
   "name": "amiga-ia-ecosystem",
-  "description": "Amiga IA declarative packs and runtime extensions registry. A pack's `uses` lists the optional packs its capabilities delegate to when installed; tests/packs_and_cli.test.js derives the real cross-pack references from the prompts and fails when this list is incomplete.",
+  "description": "Amiga IA declarative packs and runtime extensions registry. A pack's `uses` lists the optional packs its capabilities delegate to when installed; tests/packs_and_cli.test.js derives the real cross-pack references from the prompts and fails when this list is incomplete. `splitFrom` marks a pack carved out of another one: installs recorded before the split keep it selected.",
   "packs": {
     "essential": {
       "id": "essential",
       "name": "Essential Engineering Pack",
-      "description": "Core software engineering, architecture, code quality, git hygiene, testing, cleanroom, and meta-tooling capabilities.",
+      "description": "Core software engineering, architecture, code quality, git hygiene, review, release, documentation, and testing capabilities.",
       "kind": "domain-pack",
       "default": true,
-      "uses": ["ui", "data"],
+      "uses": [
+        "ui",
+        "data",
+        "cleanroom",
+        "discovery"
+      ],
       "agents": [
         "ami-tech-lead",
         "ami-expert-council",
@@ -17,10 +22,7 @@
         "ami-adversarial-verifier",
         "ami-change-validator",
         "ami-pr-reviewer",
-        "ami-release-manager",
-        "ami-cleanroom-arbiter",
-        "ami-cleanroom-builder",
-        "ami-cleanroom-tester"
+        "ami-release-manager"
       ],
       "skills": [
         "ami-architect-project",
@@ -38,8 +40,36 @@
         "ami-review-self-pr",
         "ami-ship-change",
         "ami-manage-docs",
-        "ami-create-tests",
-        "ami-orchestrate-cleanroom",
+        "ami-create-tests"
+      ]
+    },
+    "cleanroom": {
+      "id": "cleanroom",
+      "name": "Cleanroom TDD Pack",
+      "description": "Double-blind Cleanroom TDD: contract freezing, an isolated builder and black-box tester, and arbitration of failures.",
+      "kind": "domain-pack",
+      "default": true,
+      "splitFrom": "essential",
+      "uses": ["ui"],
+      "agents": [
+        "ami-cleanroom-arbiter",
+        "ami-cleanroom-builder",
+        "ami-cleanroom-tester"
+      ],
+      "skills": [
+        "ami-orchestrate-cleanroom"
+      ]
+    },
+    "discovery": {
+      "id": "discovery",
+      "name": "Automation & Agent Discovery Pack",
+      "description": "Finds automation opportunities and project-specific skills or subagents worth scaffolding for Claude Code, Antigravity, and Codex.",
+      "kind": "domain-pack",
+      "default": true,
+      "splitFrom": "essential",
+      "uses": [],
+      "agents": [],
+      "skills": [
         "ami-discover-ai-agents",
         "ami-discover-automations"
       ]
@@ -50,7 +80,9 @@
       "description": "Data science profiling, SQL query optimization, data schema consistency checks, and analytical dashboards.",
       "kind": "domain-pack",
       "default": true,
-      "uses": ["ui"],
+      "uses": [
+        "ui"
+      ],
       "agents": [
         "ami-data-scientist"
       ],
@@ -65,7 +97,7 @@
       "description": "UI wireframing, UX interaction design, living prototypes, and token consistency auditing.",
       "kind": "domain-pack",
       "default": true,
-      "uses": [],
+      "uses": ["cleanroom"],
       "agents": [
         "ami-ui-builder"
       ],

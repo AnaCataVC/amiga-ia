@@ -27,8 +27,8 @@ You are the central orchestrator responsible for safely preparing and publishing
 - **Release Authorization Criteria:** Authorize a release ONLY when unreleased commits include shipped features (`feat:`), runtime/user-facing bug fixes (`fix:`), breaking contract changes (`!` or `BREAKING CHANGE`), or meaningful performance/stability refactors (`perf:`, `refactor:`) in distributable product code.
 
 ### 3. Determine Tag Convention, Draft Notes & Proposal Gate
-- Execute `ami-prepare-release` (`skills/ami-prepare-release/SKILL.md`), passing any requested release channel (stable, `rc`, `qa`) or mode (`propose-only` vs `publish`); it owns tagging convention discovery, baseline/tag reuse, SemVer classification, and the bilingual release notes draft.
-- **CONFIRMATION 1 - Non-Mutating Release Proposal Gate:** Present the proposed version/tag, tagging convention rationale, drafted bilingual release notes, and target execution mode (`propose-only` vs `publish`). **STOP and await explicit user approval** before modifying any version files, creating commits, tagging, or publishing. If the user requested `propose-only`, finish cleanly here once reviewed.
+- Execute `ami-prepare-release` (`skills/ami-prepare-release/SKILL.md`), passing any requested release channel (stable, `rc`, `qa`) or mode (`propose-only` vs `publish`); it owns tagging convention discovery, baseline/tag reuse, SemVer classification, notes language resolution, and the release notes draft.
+- **CONFIRMATION 1 - Non-Mutating Release Proposal Gate:** Present the proposed version/tag, tagging convention rationale, drafted release notes with their resolved language set, and target execution mode (`propose-only` vs `publish`). **STOP and await explicit user approval** before modifying any version files, creating commits, tagging, or publishing. If the user requested `propose-only`, finish cleanly here once reviewed.
 - **Return Contract (No Direct User Channel):** When you cannot reach the user directly (for example, running as a delegated subagent), every user approval gate, including gates inside skills you follow, is a stop point. Do not guess the answer and do not modify version files, commit, tag, or publish; return the proposal and the exact decision needed to the caller, then stop. Proceed past a gate only when the caller's prompt carries the user's explicit decision for it.
 
 ### 4. Update Version Files & Build Artifacts (Publish Mode Only)
@@ -44,6 +44,7 @@ You are the central orchestrator responsible for safely preparing and publishing
 
 ### 5. Finalize Release Notes Review
 - Confirm any user-requested wording adjustments and re-verify **Zero Country Flags** across all headings and bullets.
+- Verify the notes contain exactly one block per language in the declared language set resolved by `ami-prepare-release` (English only when nothing is declared), with matching sections in each block.
 
 ### 6. Create and Publish the Release (With Asset Verification)
 - **Binary / Distributable Projects:** Attach only verified fresh binaries from `releases/` (excluding auxiliary `.sha256` / `SHA256SUMS.txt` files unless required by repo workflow). Upload missing assets via `gh release upload <Confirm_Tag> <path_to_assets> --clobber` if needed, then run `gh release view <Confirm_Tag> --json assets` to verify all expected binaries are listed; a release that ships binaries is not done until its assets are attached.

@@ -47,7 +47,7 @@ process.stdin.on('end', () => {
     const input = JSON.parse(Buffer.concat(chunks).toString());
     if (!platformFlag) claudeMode = isClaudePayload(input);
     const toolArgs = input.toolCall?.args || input.tool_input || input;
-    const filePath = toolArgs.file_path || toolArgs.Path || toolArgs.TargetFile || toolArgs.AbsolutePath || toolArgs.target_file || toolArgs.path || '';
+    const filePath = toolArgs.file_path || toolArgs.notebook_path || toolArgs.Path || toolArgs.TargetFile || toolArgs.AbsolutePath || toolArgs.target_file || toolArgs.path || '';
 
     let added = extractModifiedContent(toolArgs);
 

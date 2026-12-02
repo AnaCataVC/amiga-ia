@@ -53,6 +53,7 @@ Inspect buttons, inputs, and interactive controls for structural discipline:
      - **Active / Pressed:** Visible feedback while the control is being activated.
      - **Focus-Visible:** Accessible keyboard focus ring or boundary highlight for accessibility navigation.
      - **Disabled:** Dimmed opacity and disabled pointer events when inactive (`disabled`, `IsEnabled="False"`, `enabled = false`).
+     - **Loading / Busy:** For controls that trigger asynchronous work (submit, save, send), a busy indicator while the action runs, with the control disabled against repeat activation and its label or `aria-busy` exposing the state to assistive technology.
 
 ### 4. Iconography and Asset Hygiene Audit
 
@@ -76,7 +77,7 @@ Inspect icon usages, icon libraries, and visual assets:
 | Platform | Tokens Check | Button Hierarchy | Iconography Check |
 | :--- | :--- | :--- | :--- |
 | **Web** | No raw hex in `.tsx`/`.vue`/`.html`; use Tailwind classes or `var(--...)`. | Max 1 `variant="primary"` per view; verify `:focus-visible` ring. | Single SVG/icon package; require `aria-label` on icon buttons. |
-| **Desktop** | Use `StaticResource`/`ThemeResource`; no inline `Background="#..."`. | Use `AccentButtonStyle` for primary; adhere to `desktop_app_stability.md`. | Use `FontIcon Glyph` or `SymbolIcon`; set `AutomationProperties.Name`. |
+| **Desktop** | Use `StaticResource`/`ThemeResource`; no inline `Background="#..."`. | Use `AccentButtonStyle` for primary; follow any desktop UI guideline the repo declares. | Use `FontIcon Glyph` or `SymbolIcon`; set `AutomationProperties.Name`. |
 | **Mobile** | Use `MaterialTheme.colorScheme` or `Theme.of(context).colorScheme`. | Use `FilledButton` (Primary), `OutlinedButton`, `TextButton`. | Use consistent `Icons.Default.*` / `CupertinoIcons`; set `contentDescription`. |
 
 ### 6. Reporting and Remediation
