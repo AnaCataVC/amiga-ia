@@ -31,12 +31,12 @@ ami list            # displays the ecosystem catalog and local assistant status
 | Command | Alias | Description |
 | :--- | :--- | :--- |
 | `ami` | `amiga-ia-setup` | Opens the interactive setup wizard menu. |
-| `ami install` | - | Interactive assistant and pack configuration wizard. |
+| `ami install` | - | Interactive assistant and pack configuration wizard. For Claude Code it installs one plugin per selected pack and migrates an earlier install. |
 | `ami list` | `ami ls` | Lists all Domain Packs (`essential`, `cleanroom`, `discovery`, `data`, `ui`), runtime extensions, capabilities, and installed assistants. |
-| `ami add <target>` | - | Activates an in-tree Domain Pack (`data`, `ui`, `cleanroom`, `discovery`) or installs an external Runtime Extension (`claude-mods`). |
+| `ami add <target>` | - | Activates an in-tree Domain Pack (`data`, `ui`, `cleanroom`, `discovery`; for Claude Code, installs its plugin) or installs an external Runtime Extension (`claude-mods`). |
 | `ami remove <target>`| `ami rm <target>`| Deactivates an optional Domain Pack (`data`, `ui`, `cleanroom`, `discovery`) or removes a Runtime Extension (`claude-mods`). |
-| `ami doctor` | `ami --doctor` | Audits system health, version manifests, YAML frontmatter integrity, hooks, rules, and runtime extensions. |
-| `ami uninstall` | `ami u` | Cleanly purges Amiga IA capabilities, rules, and hook configurations from all assistants. |
+| `ami doctor` | `ami --doctor` | Audits system health, version manifests, Claude Code plugins, YAML frontmatter integrity, hooks, rules, and runtime extensions. |
+| `ami uninstall` | `ami u` | Cleanly purges Amiga IA capabilities, rules, and hook configurations from all assistants. For Claude Code it uninstalls the plugins and the marketplace. |
 
 ---
 
@@ -58,9 +58,34 @@ AMIGA IA Ecosystem
     └── claude-mods (6 TypeScript/ESM mods for Claude Code CLI)
 ```
 
+### Claude Code Plugins
+
+For Claude Code, `ami install` does not copy skills or agents and does not edit hooks in `~/.claude/settings.json`. It registers the `amiga-ia` marketplace (the installed package folder) through the `claude` CLI and installs one plugin per selected pack ([ADR-028](adr/028-claude-code-native-plugin-distribution.md)):
+
+| Pack | Plugin |
+| :--- | :--- |
+| `essential` | `amiga-ia` (also ships the hooks) |
+| `cleanroom` | `amiga-ia-cleanroom` |
+| `discovery` | `amiga-ia-discovery` |
+| `data` | `amiga-ia-data` |
+| `ui` | `amiga-ia-ui` |
+
+The optional plugins depend on `amiga-ia`. Skills and agents are namespaced by plugin, for example `/amiga-ia:ami-plan-feature` or the agent `amiga-ia-cleanroom:ami-cleanroom-builder`. The rules block that `ami` writes into `~/.claude/CLAUDE.md` uses the namespaced names. The installer does not ask for a hooks engine for Claude Code.
+
+Requirements and behavior:
+- The `claude` CLI must be on `PATH`. If it is missing, `ami install` warns and leaves any earlier install untouched.
+- On the first plugin install, an earlier install is migrated: Amiga IA copies in `~/.claude/skills` and `~/.claude/agents`, hook scripts in `~/.claude/hooks`, and Amiga IA hook entries in `~/.claude/settings.json` are removed. `settings.json` is first copied to `settings.json.amiga-backup` if no backup exists. Your own hooks and skills are kept.
+- On an install that predates plugins, `ami add` and `ami remove` ask you to run `ami install` first.
+- Without the wizard, you can install directly:
+
+```bash
+claude plugin marketplace add AnaCataVC/amiga-ia
+claude plugin install amiga-ia@amiga-ia
+```
+
 ### Managing Domain Packs (`ami add` / `ami remove`)
 
-Domain Packs are packaged directly inside `@anacatavc/amiga-ia`. Activating or removing them is **instantaneous, 100% offline, and requires zero network downloads**:
+Domain Packs are packaged directly inside `@anacatavc/amiga-ia`. Activating or removing them requires no network download: Claude Code installs the pack's plugin from the package folder, and the other assistants copy files:
 
 ```bash
 # Activate the Data & Analytics pack across installed assistants:
@@ -120,9 +145,9 @@ ami doctor
 The diagnostic tool asserts:
 1. **Version Parity:** Asserts that all installed environments match the executing package version.
 2. **Registry Updates:** Checks NPM registry for newer package releases.
-3. **Plugin Integrity (Antigravity):** Confirms `~/.gemini/config/plugins/amiga-ia` manifests, assets, and icons exist.
+3. **Plugin Integrity:** Compares the Claude Code plugins installed through the `claude` CLI with the selected packs, and warns about Amiga IA copies left in `~/.claude/skills` or `~/.claude/agents`. For Antigravity, confirms `~/.gemini/config/plugins/amiga-ia` manifests, assets, and icons exist.
 4. **Frontmatter Integrity:** Scans all 24 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
-5. **Hooks Syntax & Safety:** Validates `settings.json` and `hooks.json` syntax across platforms, alerting on shell mismatches (e.g. bash hooks on Windows).
+5. **Hooks Syntax & Safety:** Validates `settings.json` and the Antigravity and Codex `hooks.json` files. Warns about Amiga IA hooks left in `~/.claude/settings.json`, which run twice next to the plugin, and recommends `ami install`.
 6. **Rules Ingestion:** Checks delimited blocks in `CLAUDE.md`, `AGENTS.md`, and `rules/ami-rules.md`.
 7. **Runtime Extensions (Claude Code):** Audits installed mods in `~/.claude/mods/`.
 
@@ -133,7 +158,7 @@ The diagnostic tool asserts:
 To cleanly detach Amiga IA from your development workstation:
 
 ```bash
-# 1. Remove all copied capabilities, rules, and hook injections:
+# 1. Uninstall the Claude Code plugins and marketplace, and remove copied capabilities, rules, and hook injections:
 ami uninstall
 
 # 2. Purge the global CLI package:

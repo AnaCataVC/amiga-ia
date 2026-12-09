@@ -64,7 +64,7 @@ ami list
 ami doctor
 ```
 
-> 💡 **Multi-Engine Hooks & Guardrails:** Claude Code supports automated pre-commit advisory reminders and security interdictions merged cleanly into `~/.claude/settings.json` (with automatic rollback backup at `~/.claude/settings.json.amiga-backup`). Google Antigravity natively executes its atomic planning pipeline and declarative guardrails via `rules/ami-rules.md`. OpenAI Codex supports non-blocking lifecycle hooks in `~/.codex/hooks.json`.
+> 💡 **Claude Code Plugins & Guardrails:** For Claude Code, `ami install` registers the `amiga-ia` marketplace through the `claude` CLI (which must be on `PATH`) and installs one plugin per selected pack: `amiga-ia` (essential, ships the pre-commit advisory reminders and security guards) plus `amiga-ia-cleanroom`, `amiga-ia-discovery`, `amiga-ia-data` and `amiga-ia-ui`. Skills and agents are namespaced, for example `amiga-ia:ami-ship-change`. Nothing is copied into `~/.claude/skills` or merged into `~/.claude/settings.json`; an earlier install is migrated on the first run, with a backup at `~/.claude/settings.json.amiga-backup` (see [ADR-028](docs/adr/028-claude-code-native-plugin-distribution.md)). Without the wizard: `claude plugin marketplace add AnaCataVC/amiga-ia`, then `claude plugin install amiga-ia@amiga-ia`. Google Antigravity natively executes its atomic planning pipeline and declarative guardrails via `rules/ami-rules.md`. OpenAI Codex supports non-blocking lifecycle hooks in `~/.codex/hooks.json`.
 >
 > 📖 For advanced CLI usage, selective domain packs (`essential` is mandatory; `ami add data`, `ami add ui`, `ami add cleanroom`, `ami add discovery`), and Claude Code runtime extensions (`ami add claude-mods`), see the [Amiga IA CLI & Installation Guide](docs/cli-installation-guide.md) ([Español](docs/cli-installation-guide.es.md)).
 
@@ -73,10 +73,12 @@ When running `amiga-ia-setup`, the CLI wizard populates your home directory with
 
 ```text
 ~/.claude/                          # Claude Code Global Configuration
-├── skills/ami-*/SKILL.md           # Declarative Skills (24 directories)
-├── agents/ami-*.md                 # Autonomous Subagents (12 profiles)
-├── settings.json                   # Merged Hooks (PreToolUse, PostToolUse)
-└── settings.json.amiga-backup      # Safe original settings backup
+├── CLAUDE.md                       # Amiga IA rules block (namespaced skill and agent names)
+├── .amiga-version.json             # Install receipt (distribution: plugin, selected packs)
+└── settings.json.amiga-backup      # Backup of settings.json, created when migrating an earlier install
+
+Claude Code plugins (managed by the claude CLI)
+└── amiga-ia, amiga-ia-cleanroom, amiga-ia-discovery, amiga-ia-data, amiga-ia-ui   # One per selected pack
 
 ~/.gemini/config/                   # Antigravity (Gemini) Global Configuration
 ├── skills/ami-*/SKILL.md           # Declarative Skills (24 directories)
@@ -92,19 +94,19 @@ When running `amiga-ia-setup`, the CLI wizard populates your home directory with
 
 #### 2.2 Uninstallation
 To cleanly detach Amiga IA from your AI coding environments:
-1. Run `ami uninstall` (or `amiga-ia-setup` and select `Uninstall`) to cleanly remove all copied skills, agents, rules, and hook injections from your settings.
+1. Run `ami uninstall` (or `amiga-ia-setup` and select `Uninstall`) to uninstall the Claude Code plugins and the marketplace and to remove copied skills, agents, rules, and hook injections from the other assistants. It asks about `~/.claude/settings.json` hooks only if entries from an earlier install remain.
 2. Run `npm uninstall -g @anacatavc/amiga-ia` to purge the CLI package from your system.
 
 ### 3. Technologies & Architectural Innovations
 * **Agent Skills (XML + Markdown Lazy Loading):** A token-efficient architecture where an index of available tools is compiled into the system prompt, allowing AI models to open and consume imperative skill instructions only when actively required.
 * **Multi-Skill Parallel Orchestration (ADR-002):** Decentralized subagent profiles (such as `ami-pr-reviewer`, `ami-release-manager`, and `ami-repo-auditor`) coordinate parallel worker threads to scan codebase technical debt, verify pre-push consistency, and review code concurrently.
 * **Double-Blind Cleanroom TDD Triad (ADR-012, ADR-017):** Decoupled implementer (`ami-cleanroom-builder`) and QA tester (`ami-cleanroom-tester`) subagents mediated by `ami-cleanroom-arbiter` operating strictly across frozen interface contracts (`docs/contracts/`), eliminating test overfitting and confirmation bias.
-* **Tri-Ecosystem Distribution & Semantic Compiler (ADR-014, ADR-015, ADR-016):** Transforms canonical Markdown sources into platform-native formats across Anthropic Claude Code (`~/.claude/`), Google Antigravity (`~/.gemini/config/`), and OpenAI Codex (`~/.agents/` & `~/.codex/`), compiling native TOML subagent manifests and performing dynamic path expansion (`__AMIGA_CODEX_SKILLS_DIR__`).
+* **Tri-Ecosystem Distribution & Semantic Compiler (ADR-014, ADR-015, ADR-016, ADR-028):** Transforms canonical Markdown sources into platform-native formats across Anthropic Claude Code (native plugins generated into `plugins/claude/`), Google Antigravity (`~/.gemini/config/`), and OpenAI Codex (`~/.agents/` & `~/.codex/`), compiling native TOML subagent manifests and performing dynamic path expansion (`__AMIGA_CODEX_SKILLS_DIR__`).
 * **Dual-Mode Code Review & Adversarial Falsification (ADR-006, ADR-013):** Proactive adversarial auditing (`ami-adversarial-verifier`) evaluating PRs through dual review modes (Static Code Review vs. Full Dynamic Review with test execution) and 5-dimension blind-spot probes to eliminate false positives.
 * **Autonomous UI Prototyping & Consistency Auditing (ADR-018):** Offloads verbose layout markup to `ami-ui-builder`, scaffolding self-contained HTML5/Tailwind living visual specifications (`docs/mockups/`) and auditing design system token adherence across Web, Desktop, and Mobile.
-* **Zero-Overhead Stateless Execution (ADR-003):** Background security hooks are optimized for token economy and zero memory pollution, operating seamlessly across native Bash, Windows PowerShell, and zero-dependency Node.js execution engines.
-* **Compact System Prompt & Unified Hook Optimization (ADR-004):** Refactored Universal Adapter XML generation to use root-relative compact attributes and migrated inline PowerShell and Bash commands to external runtime scripts (`hooks/scripts/ami-hooks.ps1` & `ami-hooks.sh`). This achieved a verified **36.3% reduction (-1,211 tokens/turn)** in recurring System Prompt overhead (dropping from 3,335 to 2,124 tokens/turn), faster LLM inference, and zero hook deduplication errors.
-* **Interactive CLI Wizard (`amiga-ia-setup`):** An automated setup, migration, and diagnostic suite built in Node.js that cleanly installs skills, merges configurations into AI user settings, and dynamically checks system health.
+* **Zero-Overhead Stateless Execution (ADR-003):** Background security hooks are optimized for token economy and zero memory pollution, operating seamlessly through zero-dependency Node.js scripts on Windows, macOS, and Linux.
+* **Compact System Prompt & Unified Hook Optimization (ADR-004):** Refactored Universal Adapter XML generation to use root-relative compact attributes and migrated inline PowerShell and Bash commands to external runtime scripts under `hooks/scripts/`. This achieved a verified **36.3% reduction (-1,211 tokens/turn)** in recurring System Prompt overhead (dropping from 3,335 to 2,124 tokens/turn), faster LLM inference, and zero hook deduplication errors.
+* **Interactive CLI Wizard (`amiga-ia-setup`):** An automated setup, migration, and diagnostic suite built in Node.js that installs the Claude Code plugins, copies capabilities for the other assistants, migrates earlier installs, and dynamically checks system health.
 
 ### 4. Empirical Benchmarks & Verification
 Amiga IA validates its core architectural claims via a 100% deterministic, offline agentic benchmark suite (`benchmarks/`):
@@ -181,9 +183,11 @@ amiga-ia/
 │   ├── mockups/             # Living UI specifications (HTML5 + Tailwind CSS)
 │   └── learning/            # Captured session learnings and iterative patterns
 ├── codex/                   # Generated Codex-native skill and subagent files
-├── hooks/                   # Cross-platform guardrail hooks (.js wrappers, .ps1, .sh)
-├── hooks.json               # Claude Code native hooks configuration (Bash engine)
-└── hooks-pwsh.json          # Claude Code native hooks configuration (PowerShell engine)
+├── hooks/                   # Cross-platform guardrail hooks (Node.js scripts; standalone .ps1 and .sh variants are not registered by the installer)
+├── .claude-plugin/          # Claude Code marketplace (marketplace.json)
+├── plugins/claude/          # Generated Claude Code plugins, one per pack (npm run build)
+├── hooks.json               # Static Bash hook configuration (not installed)
+└── hooks-pwsh.json          # Static PowerShell hook configuration (not installed)
 ```
 
 ### 8. Extending the Ecosystem

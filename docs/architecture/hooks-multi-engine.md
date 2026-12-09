@@ -9,20 +9,22 @@ This document details the multi-shell hooks architecture and runtime security gu
 Hooks in Amiga IA act as non-blocking guardrails that provide real-time advisory guidance, protect sensitive files, and enforce best practices before and after tool executions (such as running shell commands or modifying code files).
 
 ### Core Design Goals
-- **Multi-Platform Support:** Native execution across Windows (PowerShell), macOS/Linux (POSIX Bash), and Universal Node.js environments.
+- **Multi-Platform Support:** One Node.js implementation runs on Windows, macOS, and Linux for Claude Code and Antigravity; Codex has its own Node.js scripts.
 - **Zero Token Waste:** Lightweight parameter-based dispatch via external runtime scripts instead of embedding large inline shell scripts in settings files (ADR-004).
 - **Non-Blocking Safety:** Hooks execute defensively and return `exit 0` on advisory paths so an advisory script failure never halts the user's coding session. Only the explicit secret and path guards exit `2` to block.
 
 ---
 
-## 2. Supported Hook Engines
+## 2. Hook Engines
 
-| Engine | Primary Entrypoint | Invocation Pattern | Best Suited For |
+The installer registers Node.js scripts only. Claude Code has no engine choice: the `amiga-ia` plugin ships the hooks (see [Plugin Architecture](plugin-architecture.md) and [ADR-028](../adr/028-claude-code-native-plugin-distribution.md)).
+
+| Engine | Primary Entrypoint | Registered By | Best Suited For |
 |---|---|---|---|
-| **Codex Node.js** | `hooks/scripts/ami-codex-pre-tool-use.js`<br>`hooks/scripts/ami-codex-post-tool-use.js` | Registered in `~/.codex/hooks.json` | Codex-native lifecycle schema and `hookSpecificOutput` advisory context. |
-| **Universal Node.js** | `hooks/scripts/ami-pre-tool-use.js`<br>`hooks/scripts/ami-post-tool-use.js` | `node /path/to/ami-pre-tool-use.js` | Cross-platform setups, default for modern environments. Supports Antigravity and Claude Code. |
-| **PowerShell (Windows)** | `hooks/scripts/ami-hooks.ps1` | `pwsh -File /path/to/ami-hooks.ps1 -Event PreToolUse` | Windows environments without Node.js global binaries in path. |
-| **Bash (POSIX)** | `hooks/scripts/ami-hooks.sh` | `bash /path/to/ami-hooks.sh -e PreToolUse` | Linux/macOS environments using native POSIX shell. |
+| **Universal Node.js (Claude Code)** | `hooks/scripts/ami-pre-tool-use.js`<br>`hooks/scripts/ami-post-tool-use.js` | The `amiga-ia` plugin's `hooks/hooks.json` (exec form: `node` plus `args`) | Claude Code. |
+| **Universal Node.js (Antigravity)** | Same scripts | `~/.gemini/config/hooks.json` (`node ./hooks/<script>`) | Antigravity. |
+| **Codex Node.js** | `hooks/scripts/ami-codex-pre-tool-use.js`<br>`hooks/scripts/ami-codex-post-tool-use.js` | `~/.codex/hooks.json` | Codex-native lifecycle schema and `hookSpecificOutput` advisory context. |
+| **PowerShell / Bash (not registered)** | `hooks/scripts/ami-hooks.ps1`<br>`hooks/scripts/ami-hooks.sh` | Nothing. Kept as standalone implementations of the same guards, covered by `tests/hooks_platform_output.test.js`. | Manual use outside the installer. |
 
 ---
 
@@ -73,7 +75,12 @@ The Codex scripts (`ami-codex-*.js`) keep their own Codex-native schema.
 
 ### 4.3 Working Directory (CWD) & Relative Path Standards
 - **Antigravity (`~/.gemini/config/hooks.json`):** Antigravity sets the hook execution working directory directly to the folder containing `hooks.json` (`~/.gemini/config/`). Therefore, hooks are configured with clean relative paths (`node ./hooks/ami-pre-tool-use.js`). This avoids Windows drive letter quote escaping bugs and keeps the installation machine-portable.
-- **Claude Code (`~/.claude/settings.json`):** Claude Code executes hooks from the user's active project workspace directory, requiring resolved absolute paths. The installer writes exec form (`command` plus `args`, no `shell` key): `node <abs script> --platform claude` for the Node engine, and `pwsh -NoProfile -ExecutionPolicy Bypass -File <abs script> -Event <event> -Platform claude` for the PowerShell engine. The bash engine keeps `shell: bash` with a command string ending in `--platform claude`. Claude accepts only `bash` or `powershell` as `shell` values and ignores `shell` when `args` is set. Matchers are `Bash|PowerShell` for command events and `Edit|MultiEdit|Write|NotebookEdit` for edit events.
+- **Claude Code (`amiga-ia` plugin, `hooks/hooks.json`):** The plugin declares the hooks in exec form (`command` plus `args`, no `shell` key): `node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<script> --platform claude`. `${CLAUDE_PLUGIN_ROOT}` resolves to the plugin's install folder, so no absolute path is written into user configuration. Matchers are `Bash|PowerShell` for command events and `Edit|MultiEdit|Write|NotebookEdit` for edit events. Claude Code attributes a block to the plugin.
 
-### 4.4 Hook Ownership in settings.json
-Amiga hook entries are identified one by one (command plus args) against Amiga script file names and distinctive legacy inline markers, never by stringifying a whole matcher group. User hooks that share a group, or contain words such as `TODO|FIXME`, are preserved. Flat legacy entries (`matcher` and `command` with no `hooks` array) are evaluated as single entries. Writes to `settings.json` are atomic (temporary file, then rename) and resolve symlinks first, so a linked `settings.json` stays linked. Uninstall keeps `settings.json.amiga-backup`. `doctor` flags outdated Claude entries (missing platform flag, or `shell: pwsh`) and referenced hook scripts that do not exist.
+### 4.4 Legacy Hook Entries in settings.json
+Installs made before [ADR-028](../adr/028-claude-code-native-plugin-distribution.md) merged hook entries into `~/.claude/settings.json`. With the plugin installed, they would run every hook twice, so the installer treats them as legacy:
+- **Migration:** The first plugin install copies `settings.json` to `settings.json.amiga-backup` when no backup exists, then removes the Amiga entries.
+- **Ownership:** Entries are identified one by one (command plus args) against Amiga script file names and distinctive legacy inline markers, never by stringifying a whole matcher group. User hooks that share a group, or contain words such as `TODO|FIXME`, are preserved. Flat legacy entries (`matcher` and `command` with no `hooks` array) are evaluated as single entries.
+- **Writes:** Atomic (temporary file, then rename), resolving symlinks first so a linked `settings.json` stays linked.
+- **Uninstall:** Asks about `settings.json` hooks only when legacy Amiga entries remain.
+- **`doctor`:** Warns about Amiga hooks left in `settings.json` and recommends `ami install`.

@@ -31,12 +31,12 @@ ami list            # muestra el catálogo del ecosistema y el estado local de a
 | Comando | Alias | Descripción |
 | :--- | :--- | :--- |
 | `ami` | `amiga-ia-setup` | Abre el menú interactivo del asistente de configuración. |
-| `ami install` | - | Asistente interactivo para seleccionar asistentes y paquetes de dominio. |
+| `ami install` | - | Asistente interactivo para seleccionar asistentes y paquetes de dominio. En Claude Code instala un plugin por pack seleccionado y migra una instalación anterior. |
 | `ami list` | `ami ls` | Lista todos los Domain Packs (`essential`, `cleanroom`, `discovery`, `data`, `ui`), extensiones, capacidades y asistentes configurados. |
-| `ami add <target>` | - | Activa un Domain Pack (`data`, `ui`, `cleanroom`, `discovery`) o instala una Runtime Extension externa (`claude-mods`). |
+| `ami add <target>` | - | Activa un Domain Pack (`data`, `ui`, `cleanroom`, `discovery`; en Claude Code instala su plugin) o instala una Runtime Extension externa (`claude-mods`). |
 | `ami remove <target>`| `ami rm <target>`| Desactiva un Domain Pack opcional (`data`, `ui`, `cleanroom`, `discovery`) o remueve una Runtime Extension (`claude-mods`). |
-| `ami doctor` | `ami --doctor` | Audita la salud del sistema, manifiestos de versión, integridad de YAML frontmatter, hooks, reglas y extensiones. |
-| `ami uninstall` | `ami u` | Elimina limpiamente las capacidades, reglas y hooks de Amiga IA de todos los asistentes. |
+| `ami doctor` | `ami --doctor` | Audita la salud del sistema, manifiestos de versión, plugins de Claude Code, integridad de YAML frontmatter, hooks, reglas y extensiones. |
+| `ami uninstall` | `ami u` | Elimina limpiamente las capacidades, reglas y hooks de Amiga IA de todos los asistentes. En Claude Code desinstala los plugins y el marketplace. |
 
 ---
 
@@ -58,9 +58,34 @@ Ecosistema AMIGA IA
     └── claude-mods (6 mods en TypeScript/ESM para la CLI de Claude Code)
 ```
 
+### Plugins de Claude Code
+
+En Claude Code, `ami install` no copia skills ni agentes y no edita los hooks de `~/.claude/settings.json`. Registra el marketplace `amiga-ia` (la carpeta del paquete instalado) mediante la CLI `claude` e instala un plugin por cada pack seleccionado ([ADR-028](adr/028-claude-code-native-plugin-distribution.md)):
+
+| Pack | Plugin |
+| :--- | :--- |
+| `essential` | `amiga-ia` (incluye también los hooks) |
+| `cleanroom` | `amiga-ia-cleanroom` |
+| `discovery` | `amiga-ia-discovery` |
+| `data` | `amiga-ia-data` |
+| `ui` | `amiga-ia-ui` |
+
+Los plugins opcionales dependen de `amiga-ia`. Las skills y los agentes llevan el espacio de nombres del plugin, por ejemplo `/amiga-ia:ami-plan-feature` o el agente `amiga-ia-cleanroom:ami-cleanroom-builder`. El bloque de reglas que `ami` escribe en `~/.claude/CLAUDE.md` usa esos nombres. El instalador no pregunta por un motor de hooks para Claude Code.
+
+Requisitos y comportamiento:
+- La CLI `claude` debe estar en el `PATH`. Si falta, `ami install` avisa y deja intacta cualquier instalación anterior.
+- En la primera instalación de plugins se migra una instalación anterior: se eliminan las copias de Amiga IA en `~/.claude/skills` y `~/.claude/agents`, los scripts de hooks en `~/.claude/hooks` y las entradas de hooks de Amiga IA en `~/.claude/settings.json`. Antes se copia `settings.json` a `settings.json.amiga-backup` si no existe un respaldo. Tus propios hooks y skills se conservan.
+- En una instalación anterior a los plugins, `ami add` y `ami remove` piden ejecutar primero `ami install`.
+- Sin el asistente, puedes instalar directamente:
+
+```bash
+claude plugin marketplace add AnaCataVC/amiga-ia
+claude plugin install amiga-ia@amiga-ia
+```
+
 ### Gestión de Domain Packs (`ami add` / `ami remove`)
 
-Los Domain Packs vienen empaquetados directamente dentro de `@anacatavc/amiga-ia`. Su activación o desactivación es **instantánea, 100% offline y no requiere descargas de red**:
+Los Domain Packs vienen empaquetados directamente dentro de `@anacatavc/amiga-ia`. Activarlos o desactivarlos no requiere descargas de red: Claude Code instala el plugin del pack desde la carpeta del paquete y los demás asistentes copian archivos:
 
 ```bash
 # Activar el paquete de Datos y Analítica en los asistentes instalados:
@@ -120,9 +145,9 @@ ami doctor
 El diagnóstico audita de forma exhaustiva:
 1. **Paridad de Versiones:** Comprueba que los entornos locales coincidan con la versión del paquete CLI ejecutado.
 2. **Actualizaciones en NPM:** Verifica si existe una versión más reciente publicada en el registro de NPM.
-3. **Integridad del Plugin (Antigravity):** Confirma la estructura de manifiestos, assets e iconos en `~/.gemini/config/plugins/amiga-ia`.
+3. **Integridad de Plugins:** Compara los plugins de Claude Code instalados mediante la CLI `claude` con los packs seleccionados y avisa si quedan copias de Amiga IA en `~/.claude/skills` o `~/.claude/agents`. Para Antigravity, confirma la estructura de manifiestos, assets e iconos en `~/.gemini/config/plugins/amiga-ia`.
 4. **Validación de YAML Frontmatter:** Inspecciona las 24 skills y 12 subagentes verificando esquemas (`name:`, `description:`, `allowed-tools:`, permisos de escritura y delegación).
-5. **Sintaxis y Compatibilidad de Hooks:** Valida `settings.json` y `hooks.json`, alertando si hay scripts de bash en Windows o powershell en Linux.
+5. **Sintaxis y Compatibilidad de Hooks:** Valida `settings.json` y los `hooks.json` de Antigravity y Codex. Avisa si quedan hooks de Amiga IA en `~/.claude/settings.json`, que se ejecutarían dos veces junto al plugin, y recomienda `ami install`.
 6. **Integración de Reglas:** Revisa los bloques delimitados en `CLAUDE.md`, `AGENTS.md` y `rules/ami-rules.md`.
 7. **Extensiones de Runtime (Claude Code):** Inspecciona los mods instalados en `~/.claude/mods/`.
 
@@ -133,7 +158,7 @@ El diagnóstico audita de forma exhaustiva:
 Para retirar limpiamente Amiga IA de tu estación de trabajo:
 
 ```bash
-# 1. Eliminar habilidades, subagentes, reglas y hooks fusionados:
+# 1. Desinstalar los plugins y el marketplace de Claude Code, y eliminar habilidades, subagentes, reglas y hooks fusionados:
 ami uninstall
 
 # 2. Desinstalar el paquete global:

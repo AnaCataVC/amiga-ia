@@ -13,7 +13,7 @@ This document catalogs the automated pipelines, build scripts, git hooks, and li
 | `scripts/check-catalog-sync.js` | Build/Dev | Healthy | Validates exact skill and agent names and counts across `docs/catalog.md`, `docs/catalog.es.md`, `README.md`, `README.es.md`, and `registry/packs.json`. |
 | `scripts/release.js` | Build/Dev | Healthy | Enforces `evaluateReleaseNecessity`, SemVer validation, GitHub account verification (`AnaCataVC`), and release tagging. |
 | `.githooks/pre-push` | Git Hook | Healthy | Runs `npm run build`, `npm run check:docs`, and `npm test` prior to pushing. |
-| `hooks.json` / `hooks-pwsh.json` | Domain/Job | Healthy | Cross-platform `PreToolUse` and `PostToolUse` lifecycle hooks backed by `hooks/scripts/`. |
+| `hooks.json` / `hooks-pwsh.json` | Domain/Job | Static | Bash and PowerShell hook configurations backed by `hooks/scripts/ami-hooks.*`. The installer does not register them; Claude Code hooks ship in the generated `amiga-ia` plugin. |
 
 ## 2. Enabling Local Git Hooks
 
