@@ -215,6 +215,18 @@ describe('Amiga IA CLI Argument Parsing Tests', () => {
     assert.deepStrictEqual(res4.packs, ['data']);
   });
 
+  test('parseInstallArgs splits lists on spaces, as the npm PowerShell shim passes an unquoted a,b,c', () => {
+    assert.deepStrictEqual(parseInstallArgs(['--packs', 'essential data cleanroom']).packs, ['essential', 'data', 'cleanroom']);
+    assert.deepStrictEqual(parseInstallArgs(['--packs=essential data']).packs, ['essential', 'data']);
+    assert.deepStrictEqual(parseInstallArgs(['--packs', 'claude=essential ui']).packsByAssistant.claude, ['essential', 'ui']);
+    assert.deepStrictEqual(parseInstallArgs(['--assistants', 'claude codex']).assistants, ['claude', 'codex']);
+  });
+
+  test('parseInstallArgs reports pack ids the registry does not know', () => {
+    assert.deepStrictEqual(parseInstallArgs(['--packs', 'essential,dta', '--packs', 'claude=uii']).unknownPacks, ['dta', 'uii']);
+    assert.deepStrictEqual(parseInstallArgs(['--packs', 'essential,data']).unknownPacks, []);
+  });
+
   test('parseInstallArgs handles --all and --essential-only convenience flags', () => {
     const allPackIds = Object.keys(loadRegistry().packs);
     const resAll = parseInstallArgs(['--all']);

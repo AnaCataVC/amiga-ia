@@ -1050,10 +1050,12 @@ function parseInstallArgs(args = []) {
     withHooks: false
   };
 
+  // Lists split on spaces too: npm's PowerShell shim forwards an unquoted `essential,ui` as "essential ui".
+  const splitList = (list) => list.split(/[\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+
   // `--packs essential,ui` applies to every assistant; `--packs claude=essential,ui` (repeatable)
   // applies to one assistant and wins over the global list for it.
   const applyPacksValue = (value) => {
-    const splitList = (list) => list.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     const scoped = value.match(/^([a-z]+)[=:](.*)$/i);
     const assistant = scoped ? normalizeAssistant(scoped[1]) : null;
     if (scoped && assistant) {
@@ -1082,12 +1084,12 @@ function parseInstallArgs(args = []) {
     } else if (a === '--assistants' || a === '-a') {
       const val = args[i + 1];
       if (val && !val.startsWith('-')) {
-        parsed.assistants = val.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        parsed.assistants = splitList(val);
         i++;
       }
     } else if (a.startsWith('--assistants=') || a.startsWith('-a=')) {
       const prefix = a.startsWith('--assistants=') ? '--assistants=' : '-a=';
-      parsed.assistants = a.slice(prefix.length).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      parsed.assistants = splitList(a.slice(prefix.length));
     } else if (a === '--claude-mods' || a === '--mods') {
       parsed.claudeMods = true;
     } else if (a === '--no-claude-mods' || a === '--no-mods') {
@@ -1110,6 +1112,11 @@ function parseInstallArgs(args = []) {
   if (parsed.assistants) {
     parsed.assistants = Array.from(new Set(parsed.assistants.map(normalizeAssistant).filter(Boolean)));
   }
+
+  // normalizePackList drops ids it does not know, so they are reported instead of vanishing.
+  const knownPacks = loadRegistry().packs || {};
+  parsed.unknownPacks = [...new Set([parsed.packs || [], ...Object.values(parsed.packsByAssistant)].flat())]
+    .filter(id => !knownPacks[id]);
 
   return parsed;
 }
@@ -1151,6 +1158,10 @@ async function resolvePacksPerAssistant(choices, options) {
   for (const assistant of choices) {
     if (byAssistant[assistant]) result[assistant] = normalizePackList(byAssistant[assistant]);
     else if (options.packs && options.packs.length) result[assistant] = normalizePackList(options.packs);
+  }
+
+  if (options.unknownPacks && options.unknownPacks.length > 0) {
+    console.log(pc.yellow(`⚠️ Ignoring unknown pack(s): ${options.unknownPacks.join(', ')}. Known packs: ${Object.keys(loadRegistry().packs || {}).join(', ')}.`));
   }
 
   if (unresolved.length > 0) {
