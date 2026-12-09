@@ -2,18 +2,13 @@ const fs = require('fs');
 const path = require('path');
 const { translateFrontmatter } = require('../adapters/capability_translator');
 const { loadRegistry } = require('../src/core/registry');
+const { MARKETPLACE_NAME, CORE_PACK, pluginNameForPack } = require('../src/core/claude-plugins');
 
 // ADR-028: every pack ships as its own Claude Code plugin from one marketplace in this repository.
-const MARKETPLACE_NAME = 'amiga-ia';
-const CORE_PACK = 'essential';
 const PLUGINS_DIR = path.join('plugins', 'claude');
 const HOOK_SCRIPTS = ['ami-pre-tool-use.js', 'ami-post-tool-use.js'];
 const COMMAND_MATCHER = 'Bash|PowerShell';
 const EDIT_MATCHER = 'Edit|MultiEdit|Write|NotebookEdit';
-
-function pluginNameForPack(packId) {
-  return packId === CORE_PACK ? 'amiga-ia' : `amiga-ia-${packId}`;
-}
 
 // Maps every shipped skill and agent to the plugin that carries it.
 function buildCapabilityIndex(registry) {
@@ -68,6 +63,14 @@ function writeFile(targetPath, content) {
   fs.writeFileSync(targetPath, content, 'utf8');
 }
 
+function toClaudeMarkdown(sourcePath, ownPack, index, kind, rootDir) {
+  const relPath = path.relative(rootDir, sourcePath).replace(/\\/g, '/');
+  let content = fs.readFileSync(sourcePath, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
+  content = content.replace(/\.gemini\/agents\//g, '.claude/agents/');
+  content = translateFrontmatter(content, 'claude', { kind }).replace(/\r\n/g, '\n');
+  return rewriteForPlugin(content, ownPack, index, relPath);
+}
+
 function copyCapabilityTree(sourceDir, targetDir, ownPack, index, kind, rootDir) {
   for (const entry of fs.readdirSync(sourceDir)) {
     const sourcePath = path.join(sourceDir, entry);
@@ -75,11 +78,7 @@ function copyCapabilityTree(sourceDir, targetDir, ownPack, index, kind, rootDir)
     if (fs.statSync(sourcePath).isDirectory()) {
       copyCapabilityTree(sourcePath, targetPath, ownPack, index, kind, rootDir);
     } else if (entry.endsWith('.md')) {
-      const relPath = path.relative(rootDir, sourcePath).replace(/\\/g, '/');
-      let content = fs.readFileSync(sourcePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-      content = content.replace(/\.gemini\/agents\//g, '.claude/agents/');
-      content = translateFrontmatter(content, 'claude', { kind }).replace(/\r\n/g, '\n');
-      writeFile(targetPath, rewriteForPlugin(content, ownPack, index, relPath));
+      writeFile(targetPath, toClaudeMarkdown(sourcePath, ownPack, index, kind, rootDir));
     } else {
       fs.mkdirSync(path.dirname(targetPath), { recursive: true });
       fs.copyFileSync(sourcePath, targetPath);
@@ -135,10 +134,7 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
     }
     for (const agent of pack.agents || []) {
       const sourcePath = path.join(rootDir, 'agents', `${agent}.md`);
-      const relPath = path.relative(rootDir, sourcePath).replace(/\\/g, '/');
-      let content = fs.readFileSync(sourcePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-      content = translateFrontmatter(content, 'claude', { kind: 'agent' }).replace(/\r\n/g, '\n');
-      writeFile(path.join(pluginDir, 'agents', `${agent}.md`), rewriteForPlugin(content, packId, index, relPath));
+      writeFile(path.join(pluginDir, 'agents', `${agent}.md`), toClaudeMarkdown(sourcePath, packId, index, 'agent', rootDir));
     }
 
     if (packId === CORE_PACK) {

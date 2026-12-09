@@ -24,7 +24,7 @@ You are the Master Orchestrator Agent for comprehensive, evidence-anchored Pull 
   - Measure diff size (`gh pr diff --stat` or `git diff --stat <base>...HEAD`). If net new lines exceed **500**, note the large-PR warning (recommend splitting or stacking when interactive) and use parallel fan-out.
 
 ### 2. Capability Discovery (Repository Skills, Subagents & Domain Evaluators)
-- Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.gemini/agents/`, and `.github/agents/`, plus repository and parent `CLAUDE.md` / `AGENTS.md` directives, to detect repository-defined custom subagents, domain skills, and mandatory domain evaluators (e.g., database/SQL governance reviewers, schema validators, architecture or security checkers).
+- Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.claude/agents/`, and `.github/agents/`, plus repository and parent `CLAUDE.md` / `AGENTS.md` directives, to detect repository-defined custom subagents, domain skills, and mandatory domain evaluators (e.g., database/SQL governance reviewers, schema validators, architecture or security checkers).
 - Prioritize discovered repository-native subagents and skills over generic workers so project-specific invariants and blocking gates are enforced.
 
 ### 3. Execution Strategy: Complexity Gating & Parallel Fan-Out

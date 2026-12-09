@@ -17,7 +17,7 @@ When invoked to perform an overall repository audit, clean up tech debt, or insp
 - Analyze directory topology and package manifests, partitioning the codebase into logical modules, layers, or workspaces for targeted per-module inspection.
 
 ### 2. Capability Discovery (Repository Agents & Skills)
-- Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.github/agents/`, and `.gemini/agents/` to discover repository-native worker subagents or domain skills (e.g., schema validators, security linters), and honor any domain-specific reviewers declared in `CLAUDE.md` or `AGENTS.md`.
+- Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.github/agents/`, and `.claude/agents/` to discover repository-native worker subagents or domain skills (e.g., schema validators, security linters), and honor any domain-specific reviewers declared in `CLAUDE.md` or `AGENTS.md`.
 - Prioritize discovered repository-native agents and skills over generic workers to uphold local engineering invariants.
 - When evaluating AI capability gaps across the repository, consult the `amiga-ia-discovery:ami-discover-ai-agents` skill when installed (it ships in an optional pack).
 
