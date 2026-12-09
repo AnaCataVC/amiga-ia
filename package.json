@@ -8,6 +8,7 @@
     "amiga-ia-setup": "bin/setup.js"
   },
   "files": [
+    ".claude-plugin/",
     "bin/",
     "codex/",
     "adapters/",
@@ -15,6 +16,7 @@
     "agents/",
     "skills/",
     "hooks/",
+    "plugins/",
     "rules/",
     "registry/",
     "src/",

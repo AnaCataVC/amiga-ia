@@ -14,14 +14,6 @@ const installNodeHooksFunc = new Function('fs', 'path', '__dirname', 'targetDir'
   ${setupCode.slice(setupCode.indexOf('const AMIGA_HOOK_SIGNATURES'), setupCode.indexOf('function isNewerVersion'))}
   return installNodeHooks(targetDir, settingsPath, options);
 `);
-const installPwshHooksFunc = new Function('fs', 'path', '__dirname', 'targetDir', 'settingsPath', 'options', `
-  ${setupCode.slice(setupCode.indexOf('const AMIGA_HOOK_SIGNATURES'), setupCode.indexOf('function isNewerVersion'))}
-  return installPwshHooks(targetDir, settingsPath, options);
-`);
-const installBashHooksFunc = new Function('fs', 'path', '__dirname', 'targetDir', 'settingsPath', 'options', `
-  ${setupCode.slice(setupCode.indexOf('const AMIGA_HOOK_SIGNATURES'), setupCode.indexOf('function isNewerVersion'))}
-  return installBashHooks(targetDir, settingsPath, options);
-`);
 const isNewerVersionFunc = new Function('current', 'latest', `
   ${setupCode.slice(setupCode.indexOf('function isNewerVersion'), setupCode.indexOf('function getLatestNpmVersion'))}
   return isNewerVersion(current, latest);
@@ -33,10 +25,14 @@ const saveVersionManifestRaw = new Function('fs', 'path', 'targetDir', 'version'
 const { loadRegistry } = require('../src/core/registry');
 const saveVersionManifestFunc = (fsArg, pathArg, targetDir, version) =>
   saveVersionManifestRaw(fsArg, pathArg, targetDir, version, loadRegistry);
-const getInstalledEnvironmentStatusFunc = new Function('fs', 'path', 'targetDir', `
+const { loadReceipt } = require('../src/core/receipts');
+const getInstalledEnvironmentStatusRaw = new Function('fs', 'path', 'targetDir', 'claudeDir', 'loadReceipt', `
   ${setupCode.slice(setupCode.indexOf('function saveVersionManifest'), setupCode.indexOf('async function runDoctor'))}
   return getInstalledEnvironmentStatus(targetDir);
 `);
+// claudeDir defaults to a directory no test writes, so only the plugin test exercises the Claude branch.
+const getInstalledEnvironmentStatusFunc = (fsArg, pathArg, targetDir, claudeDir = pathArg.join(os.tmpdir(), 'amiga-no-claude-dir')) =>
+  getInstalledEnvironmentStatusRaw(fsArg, pathArg, targetDir, claudeDir, loadReceipt);
 const removeAmigaHooksFunc = new Function('fs', 'path', 'targetPath', `
   ${setupCode.slice(setupCode.indexOf('const AMIGA_HOOK_SIGNATURES'), setupCode.indexOf('function mergeSettings'))}
   ${setupCode.slice(setupCode.indexOf('function removeAmigaHooks'), setupCode.indexOf('function installNodeHooks'))}
@@ -346,74 +342,6 @@ describe('Amiga IA setup.js installNodeHooks universal tests', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  test('should install universal Node.js hook scripts and configure absolute paths for Claude Code', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-universal-claude-test-'));
-    const testSettingsPath = path.join(tmpDir, 'settings.json');
-
-    const result = installNodeHooksFunc(fs, path, __dirname, tmpDir, testSettingsPath, { targetEnv: 'claude' });
-
-    assert.strictEqual(result, true);
-    assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-pre-tool-use.js')), true);
-    assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-post-tool-use.js')), true);
-
-    const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    const entry = updatedData.hooks.PreToolUse[0].hooks[0];
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
-    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
-    assert.strictEqual(entry.command, 'node');
-    assert.ok(entry.args[0].endsWith('/hooks/ami-pre-tool-use.js'));
-    assert.ok(path.isAbsolute(entry.args[0]));
-    assert.deepStrictEqual(entry.args.slice(1), ['--platform', 'claude']);
-
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
-});
-
-describe('Amiga IA setup.js installPwshHooks tests', () => {
-
-  test('should install external PowerShell hook script and configure matchers', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-pwsh-test-'));
-    const testSettingsPath = path.join(tmpDir, 'hooks-pwsh.json');
-
-    const result = installPwshHooksFunc(fs, path, __dirname, tmpDir, testSettingsPath);
-
-    assert.strictEqual(result, true);
-    assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-hooks.ps1')), true);
-
-    const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
-    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
-    // Exec form: Claude Code's `shell` field only accepts bash/powershell, so it must not be set.
-    const entry = updatedData.hooks.PreToolUse[0].hooks[0];
-    assert.strictEqual(entry.command, 'pwsh');
-    assert.strictEqual(entry.shell, undefined);
-    assert.deepStrictEqual(entry.args.slice(-4), ['-Event', 'PreToolUse', '-Platform', 'claude']);
-
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
-});
-
-describe('Amiga IA setup.js installBashHooks tests', () => {
-
-  test('should install external Bash hook script and configure matchers', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-bash-test-'));
-    const testSettingsPath = path.join(tmpDir, 'hooks-bash.json');
-
-    const result = installBashHooksFunc(fs, path, __dirname, tmpDir, testSettingsPath);
-
-    assert.strictEqual(result, true);
-    assert.strictEqual(fs.existsSync(path.join(tmpDir, 'hooks', 'ami-hooks.sh')), true);
-
-    const updatedData = JSON.parse(fs.readFileSync(testSettingsPath, 'utf8'));
-    assert.strictEqual(updatedData.hooks.PreToolUse[0].matcher, 'Bash|PowerShell');
-    assert.strictEqual(updatedData.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
-    assert.ok(updatedData.hooks.PreToolUse[0].hooks[0].command.endsWith('-e PreToolUse --platform claude'));
-
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
 });
 
 describe('Amiga IA setup.js version manifest and environment tracking tests', () => {
@@ -460,6 +388,16 @@ describe('Amiga IA setup.js version manifest and environment tracking tests', ()
     const status = getInstalledEnvironmentStatusFunc(fs, path, tmpDir);
     assert.strictEqual(status.installed, false);
     assert.strictEqual(status.status, 'Not configured / Not installed');
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('a Claude Code plugin install counts as installed with no copies in skills or agents', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-claude-plugin-env-'));
+    fs.writeFileSync(path.join(tmpDir, '.amiga-version.json'), JSON.stringify({ version: '6.5.0', distribution: 'plugin', installedPacks: ['essential'] }));
+
+    assert.strictEqual(getInstalledEnvironmentStatusFunc(fs, path, tmpDir, tmpDir).installed, true);
+    assert.strictEqual(getInstalledEnvironmentStatusFunc(fs, path, tmpDir).installed, false);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
@@ -548,23 +486,6 @@ describe('Amiga IA setup.js copyRecursiveSync tests', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  test('should replace .gemini/agents/ with .claude/agents/ in markdown files when targetEnv is claude', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-copy-test-'));
-    const srcDir = path.join(tmpDir, 'src');
-    const destDir = path.join(tmpDir, 'dest');
-    fs.mkdirSync(srcDir, { recursive: true });
-    
-    const testMdPath = path.join(srcDir, 'test-agent.md');
-    fs.writeFileSync(testMdPath, 'Local workspace agents can be found in .gemini/agents/ folder.');
-    
-    copyRecursiveSyncFunc(fs, path, srcDir, destDir, 'claude');
-    
-    const copiedContent = fs.readFileSync(path.join(destDir, 'test-agent.md'), 'utf8');
-    assert.strictEqual(copiedContent, 'Local workspace agents can be found in .claude/agents/ folder.');
-    
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
   test('should NOT replace .gemini/agents/ in markdown files when targetEnv is antigravity', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-copy-test-2-'));
     const srcDir = path.join(tmpDir, 'src');
@@ -579,23 +500,6 @@ describe('Amiga IA setup.js copyRecursiveSync tests', () => {
     const copiedContent = fs.readFileSync(path.join(destDir, 'test-agent.md'), 'utf8');
     assert.strictEqual(copiedContent, 'Local workspace agents can be found in .gemini/agents/ folder.');
     
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
-  test('should translate allowed-tools to Claude Code format when targetEnv is claude', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-copy-test-claude-'));
-    const srcDir = path.join(tmpDir, 'src');
-    const destDir = path.join(tmpDir, 'dest');
-    fs.mkdirSync(srcDir, { recursive: true });
-
-    const testMdPath = path.join(srcDir, 'ami-doc-architect.md');
-    fs.writeFileSync(testMdPath, '---\nname: ami-doc-architect\ndescription: Docs orchestrator.\nallowed-tools: write_to_file, replace_file_content, run_command, view_file\n---\n# Doc Architect');
-
-    copyRecursiveSyncFunc(fs, path, srcDir, destDir, 'claude');
-
-    const copiedContent = fs.readFileSync(path.join(destDir, 'ami-doc-architect.md'), 'utf8');
-    assert.ok(copiedContent.includes('allowed-tools: Write, Edit, Bash, Read'));
-
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 

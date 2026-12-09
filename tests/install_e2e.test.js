@@ -40,7 +40,6 @@ const mergeSettings = (targetPath, sourcePath, options = {}) => {
 
 const installNodeHooks = (targetDir, settingsPath, options = {}) => {
   const fn = new Function('fs', 'path', '__dirname', 'mergeSettings', 'targetDir', 'settingsPath', 'options', `
-    ${setupCode.slice(setupCode.indexOf('const CLAUDE_COMMAND_MATCHER'), setupCode.indexOf('function isAmigaHookEntry'))}
     ${setupCode.slice(setupCode.indexOf('function installNodeHooks'), setupCode.indexOf('function installCodexHooks'))}
     return installNodeHooks(targetDir, settingsPath, options);
   `);
@@ -57,7 +56,7 @@ const mergeMarkdownBlock = (filePath, blockContent, blockId = 'AMIGA_IA_RULES') 
 
 const installCodexHooks = (targetCodexDir) => {
   const fn = new Function('fs', 'path', '__dirname', 'mergeSettings', 'targetCodexDir', `
-    ${setupCode.slice(setupCode.indexOf('function installCodexHooks'), setupCode.indexOf('function installPwshHooks'))}
+    ${setupCode.slice(setupCode.indexOf('function installCodexHooks'), setupCode.indexOf('function isNewerVersion'))}
     return installCodexHooks(targetCodexDir);
   `);
   return fn(fs, path, path.join(__dirname, '..', 'bin'), mergeSettings, targetCodexDir);
@@ -141,109 +140,49 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
   const sourceCodexSkillsDir = path.join(rootDir, 'codex', 'skills');
   const sourceCodexAgentsDir = path.join(rootDir, 'codex', 'agents');
 
-  describe('1. Anthropic Claude Code E2E Installation', () => {
-    it('simulates full Claude Code installation and asserts tool isolation, clean paths, and hook configuration', () => {
-      const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-e2e-claude-'));
-      const claudeDir = path.join(tmpHome, '.claude');
-      const targetSkillsDir = path.join(claudeDir, 'skills');
-      const targetAgentsDir = path.join(claudeDir, 'agents');
+  // Claude Code installs the generated plugins (ADR-028); tests/claude_plugins.test.js covers their
+  // references and hooks, and this suite checks what the plugins hand to Claude Code.
+  describe('1. Anthropic Claude Code plugins', () => {
+    const pluginsRoot = path.join(rootDir, 'plugins', 'claude');
+    const pluginFiles = (kind) => fs.readdirSync(pluginsRoot)
+      .flatMap(plugin => collectFilesRecursively(path.join(pluginsRoot, plugin, kind)))
+      .filter(file => file.endsWith('.md'));
 
-      // 1. Install skills and agents
-      copyRecursiveSync(sourceSkillsDir, targetSkillsDir, 'claude');
-      copyRecursiveSync(sourceAgentsDir, targetAgentsDir, 'claude');
+    it('ships Claude-native frontmatter: Claude tool names, tools: plus model: on agents, no .gemini/agents/ paths', () => {
+      const skills = pluginFiles('skills');
+      const agents = pluginFiles('agents');
+      assert.ok(skills.length >= 22, `Expected >= 22 plugin skill files, got ${skills.length}`);
+      assert.strictEqual(agents.length, 12, `Expected 12 plugin agent files, got ${agents.length}`);
 
-      // 2. Install CLAUDE.md rules
-      const claudeRuleContent = `## 🤖 Amiga IA Universal Directives\n- Workflow Orchestration.`;
-      const claudeMdPath = path.join(claudeDir, 'CLAUDE.md');
-      const rulesMerged = mergeMarkdownBlock(claudeMdPath, claudeRuleContent, 'AMIGA_IA_RULES');
-      assert.strictEqual(rulesMerged, true, 'Claude Code rules merge must return true');
-
-      // 3. Install Node.js hooks
-      const claudeSettings = path.join(claudeDir, 'settings.json');
-      const hooksMerged = installNodeHooks(claudeDir, claudeSettings, { targetEnv: 'claude' });
-      assert.strictEqual(hooksMerged, true, 'Claude Code hooks merge must return true');
-
-      // Assertions
-      const installedSkills = collectFilesRecursively(targetSkillsDir);
-      const installedAgents = collectFilesRecursively(targetAgentsDir);
-      assert.ok(installedSkills.length >= 22, `Expected >= 22 installed skill files, got ${installedSkills.length}`);
-      assert.strictEqual(installedAgents.length, 12, `Expected 12 installed agent files, got ${installedAgents.length}`);
-
-      const allMarkdownFiles = [...installedSkills, ...installedAgents];
-      for (const file of allMarkdownFiles) {
+      for (const file of [...skills, ...agents]) {
         const content = fs.readFileSync(file, 'utf8');
         const allowedTools = extractAllowedTools(content);
-
-        // Assert no Antigravity tools leaked into Claude allowed-tools
         for (const forbidden of FORBIDDEN_ANTIGRAVITY_TOOLS_IN_CLAUDE) {
-          assert.strictEqual(
-            allowedTools.includes(forbidden),
-            false,
-            `Claude installed file ${path.relative(claudeDir, file)} contains forbidden Antigravity tool "${forbidden}" in allowed-tools: "${allowedTools}"`
-          );
+          assert.strictEqual(allowedTools.includes(forbidden), false, `${path.relative(pluginsRoot, file)} keeps Antigravity tool "${forbidden}"`);
         }
-
-        // Assert zero leaked .gemini/agents/ references
-        assert.strictEqual(
-          content.includes('.gemini/agents/'),
-          false,
-          `Claude installed file ${path.relative(claudeDir, file)} contains unmigrated ".gemini/agents/" reference`
-        );
+        assert.strictEqual(content.includes('.gemini/agents/'), false, `${path.relative(pluginsRoot, file)} keeps a ".gemini/agents/" reference`);
       }
-
-      // Assert Claude skills use 'allowed-tools:' and Claude subagents strictly use 'tools:' + 'model:'
-      for (const skillFile of installedSkills.filter(f => path.basename(f) === 'SKILL.md')) {
+      for (const skillFile of skills.filter(f => path.basename(f) === 'SKILL.md')) {
         const fmMatch = fs.readFileSync(skillFile, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        assert.ok(fmMatch && /^allowed-tools:/m.test(fmMatch[1]), `Claude skill ${path.basename(path.dirname(skillFile))} must declare allowed-tools:`);
+        assert.ok(fmMatch && /^allowed-tools:/m.test(fmMatch[1]), `${path.relative(pluginsRoot, skillFile)} must declare allowed-tools:`);
       }
-      for (const agentFile of installedAgents) {
+      for (const agentFile of agents) {
         const fmMatch = fs.readFileSync(agentFile, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        assert.ok(fmMatch, `Claude agent ${path.basename(agentFile)} must have YAML frontmatter`);
-        assert.ok(/^tools:/m.test(fmMatch[1]), `Claude agent ${path.basename(agentFile)} must declare tools:`);
-        assert.strictEqual(/^allowed-tools:/m.test(fmMatch[1]), false, `Claude agent ${path.basename(agentFile)} must NOT declare allowed-tools:`);
-        assert.ok(/^model:\s*(?:sonnet|opus|haiku|inherit)/m.test(fmMatch[1]), `Claude agent ${path.basename(agentFile)} must declare a valid model:`);
+        assert.ok(fmMatch, `${path.basename(agentFile)} must have YAML frontmatter`);
+        assert.ok(/^tools:/m.test(fmMatch[1]), `${path.basename(agentFile)} must declare tools:`);
+        assert.strictEqual(/^allowed-tools:/m.test(fmMatch[1]), false, `${path.basename(agentFile)} must NOT declare allowed-tools:`);
+        assert.ok(/^model:\s*(?:sonnet|opus|haiku|inherit)/m.test(fmMatch[1]), `${path.basename(agentFile)} must declare a valid model:`);
       }
+    });
 
-      // Assert CLAUDE.md rules block exists
+    it('merges the rules block into CLAUDE.md', () => {
+      const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-e2e-claude-'));
+      const claudeMdPath = path.join(tmpHome, '.claude', 'CLAUDE.md');
+      fs.mkdirSync(path.dirname(claudeMdPath), { recursive: true });
+      assert.strictEqual(mergeMarkdownBlock(claudeMdPath, '## Amiga IA Universal Directives\n- Workflow Orchestration.', 'AMIGA_IA_RULES'), true);
       const claudeMdContent = fs.readFileSync(claudeMdPath, 'utf8');
       assert.ok(claudeMdContent.includes('AMIGA_IA_RULES_START:DO_NOT_EDIT'));
       assert.ok(claudeMdContent.includes('Amiga IA Universal Directives'));
-
-      // Assert settings.json contains absolute hook script paths
-      const settingsContent = JSON.parse(fs.readFileSync(claudeSettings, 'utf8'));
-      assert.ok(settingsContent.hooks && settingsContent.hooks.PreToolUse);
-      const preToolUseEntry = settingsContent.hooks.PreToolUse[0].hooks[0];
-      // Exec form: no shell, absolute script path, explicit Claude output format.
-      assert.strictEqual(preToolUseEntry.command, 'node');
-      assert.strictEqual(preToolUseEntry.shell, undefined);
-      assert.ok(path.isAbsolute(preToolUseEntry.args[0]), `Claude hook must use absolute script path: ${preToolUseEntry.args[0]}`);
-      assert.ok(fs.existsSync(preToolUseEntry.args[0]), 'Claude hook script must exist at the configured path');
-      assert.deepStrictEqual(preToolUseEntry.args.slice(1), ['--platform', 'claude']);
-      assert.strictEqual(settingsContent.hooks.PostToolUse[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit');
-
-      fs.rmSync(tmpHome, { recursive: true, force: true });
-    });
-
-    it('rewrites repo-relative skill references to the installed Claude skills directory', () => {
-      const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-e2e-claude-refs-'));
-      const targetSkillsDir = path.join(tmpHome, '.claude', 'skills');
-      const targetAgentsDir = path.join(tmpHome, '.claude', 'agents');
-      copyRecursiveSync(sourceSkillsDir, targetSkillsDir, 'claude', { claudeSkillsDir: targetSkillsDir });
-      copyRecursiveSync(sourceAgentsDir, targetAgentsDir, 'claude', { claudeSkillsDir: targetSkillsDir });
-
-      const base = targetSkillsDir.replace(/\\/g, '/');
-      const referencePattern = /(?:^|[^\w.\/~-])skills\/ami-[a-z0-9-]+\/SKILL\.md/;
-      let rewritten = 0;
-      for (const file of [...collectFilesRecursively(targetSkillsDir), ...collectFilesRecursively(targetAgentsDir)]) {
-        const content = fs.readFileSync(file, 'utf8');
-        assert.ok(!referencePattern.test(content), `${path.basename(file)} still has a repo-relative skill reference`);
-        for (const match of content.matchAll(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(ami-[a-z0-9-]+)/SKILL\\.md`, 'g'))) {
-          assert.ok(fs.existsSync(path.join(targetSkillsDir, match[1], 'SKILL.md')), `${path.basename(file)} points at missing skill ${match[1]}`);
-          rewritten++;
-        }
-      }
-      assert.ok(rewritten > 0, 'expected at least one rewritten skill reference');
-
       fs.rmSync(tmpHome, { recursive: true, force: true });
     });
   });

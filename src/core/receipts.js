@@ -41,7 +41,9 @@ function saveReceipt(targetDir, data) {
       : (existing.installedExtensions || {}),
     files: Array.isArray(data.files)
       ? Array.from(new Set(data.files))
-      : (existing.files || [])
+      : (existing.files || []),
+    // 'plugin' marks a Claude Code install served by the amiga-ia marketplace (ADR-028).
+    distribution: data.distribution || existing.distribution
   };
 
   fs.writeFileSync(receiptFile, JSON.stringify(updated, null, 2), 'utf8');

@@ -24,6 +24,7 @@ const { loadRegistry, resolvePackOrExtension, getAllPackCapabilities, normalizeA
 const { loadReceipt, saveReceipt, updatePackReceipt } = require('../src/core/receipts');
 const { installClaudeMods, removeClaudeMods } = require('../src/core/extensions');
 const { filterSkillsByPacks, filterAgentsByPacks, cleanUnselectedPackFiles, getOwnedAmigaNames } = require('../src/core/installer');
+const { createClaudeCli, isClaudeCliAvailable, installedAmigaPluginIds, pluginIdForPack, syncClaudePlugins, removeClaudePlugins } = require('../src/core/claude-plugins');
 
 function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
   if (!fs.existsSync(src)) return;
@@ -41,13 +42,7 @@ function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
       const normalizedSrc = src.replace(/\\/g, '/');
       const normalizedDest = dest.replace(/\\/g, '/');
       const kind = options.kind || (/(?:^|\/)agents\/[^/]+\.md$/.test(normalizedDest) || /(?:^|\/)agents\/[^/]+\.md$/.test(normalizedSrc) ? 'agent' : 'skill');
-      if (targetEnv === 'claude') {
-        content = content.replace(/\.gemini\/agents\//g, '.claude/agents/');
-        content = translateFrontmatter(content, 'claude', { kind });
-        if (options.claudeSkillsDir) {
-          content = resolveInstalledSkillReferences(content, options.claudeSkillsDir);
-        }
-      } else if (targetEnv === 'antigravity' || targetEnv === 'gemini') {
+      if (targetEnv === 'antigravity' || targetEnv === 'gemini') {
         content = translateFrontmatter(content, 'antigravity', { kind });
       } else if (targetEnv === 'codex') {
         if (!options.codexUserSkillsDir) {
@@ -67,17 +62,6 @@ function copyRecursiveSync(src, dest, targetEnv = null, options = {}) {
       fs.copyFileSync(src, dest);
     }
   }
-}
-
-// Source prompts reference sibling skills by repo-relative path (`skills/ami-x/SKILL.md`), which
-// does not exist from the user's working directory once installed. Point them at the installed copy,
-// mirroring what the Codex build does with its own skills directory.
-function resolveInstalledSkillReferences(content, skillsDir) {
-  const base = skillsDir.replace(/\\/g, '/').replace(/\/+$/, '');
-  return content.replace(
-    /(^|[^\w.\/~-])(?:~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g,
-    (_, lead, skillName) => `${lead}${base}/${skillName}/SKILL.md`
-  );
 }
 
 function cleanOrphanedFiles(src, dest, isRoot = true, ownedNames = null) {
@@ -146,8 +130,6 @@ const AMIGA_HOOK_SIGNATURES = [
   'Detected debug statements or TODOs'
 ];
 
-const CLAUDE_COMMAND_MATCHER = 'Bash|PowerShell';
-const CLAUDE_EDIT_MATCHER = 'Edit|MultiEdit|Write|NotebookEdit';
 
 function isAmigaHookEntry(entry) {
   if (!entry || typeof entry !== 'object') return false;
@@ -223,6 +205,18 @@ function mergeSettings(targetPath, sourcePath, options = {}) {
     console.log(`🧹 Cleaned ${cleanedCount} obsolete/duplicate Amiga IA hook(s).`);
   }
   return true;
+}
+
+function hasLegacyClaudeHooks(settingsPath) {
+  if (!fs.existsSync(settingsPath)) return false;
+  try {
+    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8').replace(/^\uFEFF/, ''));
+    return Object.values(settings.hooks || {}).flat()
+      .flatMap(group => (group && Array.isArray(group.hooks)) ? group.hooks : [group])
+      .some(entry => entry && entry.command && isAmigaHookEntry(entry));
+  } catch {
+    return false;
+  }
 }
 
 function removeAmigaHooks(targetPath) {
@@ -324,19 +318,13 @@ function installNodeHooks(targetDir, settingsPath, options = {}) {
   }
   console.log(`✅ Hook scripts copied to ${hooksDir}`);
 
-  const isAntigravity = options.targetEnv === 'antigravity' || (options.targetEnv !== 'claude' && (path.basename(settingsPath) === 'hooks.json' || (typeof geminiDir !== 'undefined' && targetDir === geminiDir)));
-
   // Antigravity runs hooks from the hooks.json folder and needs unquoted relative paths.
-  // Claude Code gets exec form (command + args): no shell, so no quoting or path-escaping issues,
-  // and an explicit platform flag so the scripts answer in Claude's hookSpecificOutput format.
-  const hookEntry = (script) => isAntigravity
-    ? { type: 'command', command: `node ./hooks/${script}` }
-    : { type: 'command', command: 'node', args: [path.join(hooksDir, script).replace(/\\/g, '/'), '--platform', 'claude'] };
+  const hookEntry = (script) => ({ type: 'command', command: `node ./hooks/${script}` });
 
   const hooksConfig = {
     hooks: {
-      PreToolUse: [{ matcher: isAntigravity ? 'Bash|PowerShell|run_command' : CLAUDE_COMMAND_MATCHER, hooks: [hookEntry('ami-pre-tool-use.js')] }],
-      PostToolUse: [{ matcher: isAntigravity ? 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content' : CLAUDE_EDIT_MATCHER, hooks: [hookEntry('ami-post-tool-use.js')] }]
+      PreToolUse: [{ matcher: 'Bash|PowerShell|run_command', hooks: [hookEntry('ami-pre-tool-use.js')] }],
+      PostToolUse: [{ matcher: 'Edit|Write|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content', hooks: [hookEntry('ami-post-tool-use.js')] }]
     }
   };
 
@@ -371,69 +359,6 @@ function installCodexHooks(targetCodexDir = codexDir) {
   const merged = mergeSettings(hooksPath, tempPath);
   fs.unlinkSync(tempPath);
   return merged;
-}
-
-function installPwshHooks(targetDir, settingsPath, options = {}) {
-  const hooksDir = path.join(targetDir, 'hooks');
-  if (!fs.existsSync(hooksDir)) fs.mkdirSync(hooksDir, { recursive: true });
-
-  const sourceScripts = path.join(__dirname, '../hooks/scripts');
-  const srcFile = path.join(sourceScripts, 'ami-hooks.ps1');
-  if (fs.existsSync(srcFile)) {
-    fs.copyFileSync(srcFile, path.join(hooksDir, 'ami-hooks.ps1'));
-  }
-  console.log(`✅ PowerShell hook script copied to ${hooksDir}`);
-
-  // Exec form launches pwsh.exe directly; Claude Code's `shell` field only accepts bash or powershell
-  // and is ignored when args is set.
-  const scriptPath = path.join(hooksDir, 'ami-hooks.ps1').replace(/\\/g, '/');
-  const pwshEntry = (event) => ({
-    type: 'command',
-    command: 'pwsh',
-    args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Event', event, '-Platform', 'claude']
-  });
-  const hooksConfig = {
-    hooks: {
-      PreToolUse: [{ matcher: CLAUDE_COMMAND_MATCHER, hooks: [pwshEntry('PreToolUse')] }],
-      PostToolUse: [{ matcher: CLAUDE_EDIT_MATCHER, hooks: [pwshEntry('PostToolUse')] }]
-    }
-  };
-
-  const tmpFile = path.join(targetDir, '.amiga-hooks-tmp-pwsh.json');
-  fs.writeFileSync(tmpFile, JSON.stringify(hooksConfig, null, 2));
-  const result = mergeSettings(settingsPath, tmpFile, options);
-  if (fs.existsSync(tmpFile)) {
-    fs.unlinkSync(tmpFile);
-  }
-  return result;
-}
-
-function installBashHooks(targetDir, settingsPath, options = {}) {
-  const hooksDir = path.join(targetDir, 'hooks');
-  if (!fs.existsSync(hooksDir)) fs.mkdirSync(hooksDir, { recursive: true });
-
-  const sourceScripts = path.join(__dirname, '../hooks/scripts');
-  const srcFile = path.join(sourceScripts, 'ami-hooks.sh');
-  if (fs.existsSync(srcFile)) {
-    fs.copyFileSync(srcFile, path.join(hooksDir, 'ami-hooks.sh'));
-  }
-  console.log(`✅ Bash hook script copied to ${hooksDir}`);
-
-  const bashCmd = (event) => `bash "${path.join(hooksDir, 'ami-hooks.sh').replace(/\\/g, '/')}" -e ${event} --platform claude`;
-  const hooksConfig = {
-    hooks: {
-      PreToolUse: [{ matcher: CLAUDE_COMMAND_MATCHER, hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PreToolUse') }] }],
-      PostToolUse: [{ matcher: CLAUDE_EDIT_MATCHER, hooks: [{ type: 'command', shell: 'bash', command: bashCmd('PostToolUse') }] }]
-    }
-  };
-
-  const tmpFile = path.join(targetDir, '.amiga-hooks-tmp-bash.json');
-  fs.writeFileSync(tmpFile, JSON.stringify(hooksConfig, null, 2));
-  const result = mergeSettings(settingsPath, tmpFile, options);
-  if (fs.existsSync(tmpFile)) {
-    fs.unlinkSync(tmpFile);
-  }
-  return result;
 }
 
 function isNewerVersion(current, latest) {
@@ -508,7 +433,8 @@ function saveVersionManifest(targetDir, version, extra = {}) {
       installedPacks: Array.isArray(extra.installedPacks) ? Array.from(new Set(extra.installedPacks)) : (existing.installedPacks || ['essential', 'data', 'ui']),
       knownPacks: Object.keys(loadRegistry().packs || {}),
       installedExtensions: extra.installedExtensions || existing.installedExtensions || {},
-      files: extra.files || existing.files || []
+      files: extra.files || existing.files || [],
+      distribution: extra.distribution || existing.distribution
     }, null, 2);
     fs.writeFileSync(manifestPath, data);
   } catch (e) {
@@ -549,8 +475,14 @@ function hasAmigaItems(targetDir) {
   return found;
 }
 
+function isClaudePluginInstall() {
+  const receipt = loadReceipt(claudeDir);
+  return Boolean(receipt && receipt.distribution === 'plugin');
+}
+
 function getInstalledEnvironmentStatus(targetDir) {
-  if (!fs.existsSync(targetDir) || !hasAmigaItems(targetDir)) {
+  const hasInstall = hasAmigaItems(targetDir) || (targetDir === claudeDir && isClaudePluginInstall());
+  if (!fs.existsSync(targetDir) || !hasInstall) {
     return { installed: false, version: null, status: 'Not configured / Not installed' };
   }
   const manifestPath = path.join(targetDir, '.amiga-version.json');
@@ -565,6 +497,53 @@ function getInstalledEnvironmentStatus(targetDir) {
     }
   }
   return { installed: true, version: 'untracked', status: 'Legacy / Untracked (installed without version manifest)' };
+}
+
+// ADR-028: earlier installs copied skills and agents into ~/.claude and merged hooks into
+// settings.json. Next to the plugins they would list every capability twice and run every hook twice.
+function migrateLooseClaudeInstall() {
+  const owned = getOwnedAmigaNames(loadReceipt(claudeDir));
+  const removed = [
+    ...cleanUnselectedPackFiles(path.join(claudeDir, 'skills'), [], true, owned),
+    ...cleanUnselectedPackFiles(path.join(claudeDir, 'agents'), [], true, owned)
+  ];
+  deleteMatchingFiles(path.join(__dirname, '../hooks/scripts'), path.join(claudeDir, 'hooks'));
+
+  const claudeSettings = path.join(claudeDir, 'settings.json');
+  const backupPath = path.join(claudeDir, 'settings.json.amiga-backup');
+  if (fs.existsSync(claudeSettings) && !fs.existsSync(backupPath)) {
+    fs.copyFileSync(claudeSettings, backupPath);
+    console.log(pc.green('✅ Backup created at ~/.claude/settings.json.amiga-backup'));
+  }
+  const hooksRemoved = removeAmigaHooks(claudeSettings);
+
+  if (removed.length > 0) {
+    console.log(pc.green(`✅ Removed ${removed.length} skill(s) and agent(s) copied into ~/.claude by earlier installs.`));
+  }
+  if (hooksRemoved) {
+    console.log(pc.green('✅ Removed the Amiga IA hooks earlier installs merged into ~/.claude/settings.json; the amiga-ia plugin ships them now.'));
+  }
+}
+
+// Installs the selected packs as plugins; the loose install is migrated only once every plugin is in.
+function installClaudePlugins(selectedPacks, currentVersion) {
+  const cli = createClaudeCli();
+  if (!isClaudeCliAvailable(cli)) {
+    console.log(pc.yellow("⚠️ The Claude Code CLI ('claude') is not on PATH. Install Claude Code, then re-run 'ami install'."));
+    return false;
+  }
+  const result = syncClaudePlugins(cli, selectedPacks, Object.keys(loadRegistry().packs || {}));
+  for (const failure of result.failures) {
+    console.log(pc.red(`❌ ${failure.id}: ${failure.stderr.trim()}`));
+  }
+  if (!result.ok) {
+    console.log(pc.yellow('⚠️ Claude Code plugins were not fully installed; any earlier Amiga IA files in ~/.claude were left in place.'));
+    return false;
+  }
+  migrateLooseClaudeInstall();
+  saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks, files: [], distribution: 'plugin' });
+  console.log(pc.green(`✅ Claude Code plugins installed from the amiga-ia marketplace [packs: ${selectedPacks.join(', ')}]. Start a new session or run /reload-plugins.`));
+  return true;
 }
 
 async function runDoctor() {
@@ -697,23 +676,35 @@ async function runDoctor() {
     console.log(pc.gray('  ℹ️  Antigravity plugin not configured (Optional feature).'));
   }
 
-  const claudeAgentsDirCheck = path.join(claudeDir, 'agents');
-  if (fs.existsSync(claudeAgentsDirCheck)) {
-    const installedClaudeAgents = fs.readdirSync(claudeAgentsDirCheck).filter(f => f.startsWith('ami-') && f.endsWith('.md'));
-    if (installedClaudeAgents.length > 0) {
-      const legacyAllowedToolsAgents = installedClaudeAgents.filter(file => {
-        const content = fs.readFileSync(path.join(claudeAgentsDirCheck, file), 'utf8');
-        const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        return fmMatch && /^allowed-tools:/m.test(fmMatch[1]);
-      });
-      if (legacyAllowedToolsAgents.length > 0) {
-        console.log(pc.yellow(`  ⚠️  WARNING: ~/.claude/agents contains ${legacyAllowedToolsAgents.length} Amiga agent(s) using 'allowed-tools:' instead of 'tools:'. Claude Code subagents require 'tools:' to enforce least-privilege sandboxing.`));
-        console.log(pc.gray("     Recommendation: Run 'amiga-ia-setup' to re-translate Claude agent frontmatter into 'tools:'."));
+  console.log(pc.blue('\n🔍 Checking Claude Code plugins...'));
+  if (isClaudePluginInstall()) {
+    const cli = createClaudeCli();
+    const pluginIds = isClaudeCliAvailable(cli) ? installedAmigaPluginIds(cli) : null;
+    if (!pluginIds) {
+      console.log(pc.yellow("  ⚠️  WARNING: Could not list Claude Code plugins (is the 'claude' CLI on PATH?)."));
+      issueCount++;
+    } else {
+      const expected = (claudeReceipt.installedPacks || ['essential']).map(pluginIdForPack);
+      const missing = expected.filter(id => !pluginIds.includes(id));
+      if (missing.length > 0) {
+        console.log(pc.yellow(`  ⚠️  WARNING: Selected pack plugin(s) not installed: ${missing.join(', ')}.`));
+        console.log(pc.gray("     Recommendation: Run 'ami install' to reinstall them."));
         issueCount++;
       } else {
-        console.log(pc.green(`  ✅ Claude Code custom agents (${installedClaudeAgents.length}) use native 'tools:' frontmatter.`));
+        console.log(pc.green(`  ✅ Claude Code plugins installed: ${expected.join(', ')}.`));
       }
     }
+    if (hasAmigaItems(claudeDir)) {
+      console.log(pc.yellow('  ⚠️  WARNING: ~/.claude/skills or ~/.claude/agents still holds Amiga IA copies next to the plugins, so every capability is listed twice.'));
+      console.log(pc.gray("     Recommendation: Run 'ami install' to remove them."));
+      issueCount++;
+    }
+  } else if (claudeStatus.installed) {
+    console.log(pc.yellow('  ⚠️  WARNING: Claude Code still uses the pre-plugin install (copies in ~/.claude/skills and ~/.claude/agents).'));
+    console.log(pc.gray("     Recommendation: Run 'ami install' to switch to the amiga-ia plugins (ADR-028)."));
+    issueCount++;
+  } else {
+    console.log(pc.gray('  ℹ️  Claude Code plugins not configured (Optional feature).'));
   }
 
   // 3. YAML Frontmatter Validator
@@ -811,80 +802,21 @@ async function runDoctor() {
   }
 
   // 4. Hooks Health Check
+  // The amiga-ia plugin ships the Claude hooks (ADR-028); entries in settings.json come from earlier installs.
   console.log(pc.blue('\n🔍 Checking Claude Code hooks configuration...'));
   const claudeSettingsPath = path.join(claudeDir, 'settings.json');
   if (fs.existsSync(claudeSettingsPath)) {
     try {
       const settings = JSON.parse(fs.readFileSync(claudeSettingsPath, 'utf8').replace(/^\uFEFF/, ''));
-      if (settings.hooks && (settings.hooks.PreToolUse || settings.hooks.PostToolUse)) {
-        const isWindows = os.platform() === 'win32';
-        const hookEvents = Object.values(settings.hooks).flat();
-        const hookCmds = [];
-        hookEvents.forEach(h => {
-          if (h && h.hooks && Array.isArray(h.hooks)) {
-            h.hooks.forEach(subHook => {
-              if (subHook && subHook.command) hookCmds.push(subHook);
-            });
-          } else if (h && h.command) {
-            hookCmds.push(h);
-          }
-        });
-
-        const amigaHooks = hookCmds.filter(isAmigaHookEntry);
-        const hasAmigaHooks = amigaHooks.length > 0;
-
-        if (hasAmigaHooks) {
-          console.log(pc.green('  ✅ Amiga IA hooks detected and settings.json is valid JSON.'));
-
-          const entryText = (h) => [h.command, ...(Array.isArray(h.args) ? h.args : [])].join(' ');
-          const isNodeEntry = (h) => h.command === 'node' || /^node\s/.test(h.command);
-          const isPwshEntry = (h) => h.command === 'pwsh' || /^pwsh\s/.test(h.command) || h.shell === 'pwsh' || h.shell === 'powershell';
-          const hasNodeHooks = amigaHooks.some(isNodeEntry);
-          const hasPwshHooks = amigaHooks.some(h => !isNodeEntry(h) && isPwshEntry(h));
-          const hasBashHooks = amigaHooks.some(h => !isNodeEntry(h) && !isPwshEntry(h));
-
-          // Hooks written before Claude-format output existed send advisories to stderr, which Claude
-          // never sees on exit 0, and older pwsh entries carry an invalid `shell` value.
-          const outdated = amigaHooks.filter(h => h.shell === 'pwsh' || !entryText(h).includes('--platform claude') && !entryText(h).includes('-Platform claude'));
-          if (outdated.length > 0) {
-            console.log(pc.yellow(`  ⚠️  WARNING: ${outdated.length} Amiga IA hook entr${outdated.length === 1 ? 'y uses' : 'ies use'} an outdated format; Claude will not see their reminders.`));
-            console.log(pc.gray("     Recommendation: Re-run 'amiga-ia-setup' and reinstall the hooks."));
-            issueCount++;
-          }
-
-          // Exec-form args hold the path as one element; command strings quote it, so spaces survive either way.
-          const scriptPattern = /ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh)$/;
-          const referencedScripts = (h) => Array.isArray(h.args)
-            ? h.args.filter(arg => typeof arg === 'string' && scriptPattern.test(arg))
-            : Array.from(String(h.command).matchAll(/"([^"]*ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh))"|([^\s"']*ami-(?:pre-tool-use\.js|post-tool-use\.js|hooks\.ps1|hooks\.sh))/g), m => m[1] || m[2]);
-          const missingScripts = amigaHooks
-            .flatMap(referencedScripts)
-            .filter(scriptPath => path.isAbsolute(scriptPath) && !fs.existsSync(scriptPath));
-          if (missingScripts.length > 0) {
-            console.log(pc.red(`  ❌ ERROR: Hook script(s) referenced in settings.json are missing: ${Array.from(new Set(missingScripts)).join(', ')}`));
-            issueCount++;
-          }
-
-          if (hasNodeHooks) {
-            console.log(pc.green('  ✅ Node.js hooks detected — universal cross-platform support.'));
-          } else if (hasPwshHooks && isWindows) {
-            console.log(pc.green('  ✅ PowerShell hooks detected — compatible with Windows.'));
-          } else if (hasBashHooks && !isWindows) {
-            console.log(pc.green('  ✅ Bash hooks detected — compatible with Unix/macOS.'));
-          } else if (hasBashHooks && isWindows) {
-            console.log(pc.yellow('  ⚠️  WARNING: Bash hooks detected on Windows. They may fail without Git Bash setup.'));
-            console.log(pc.gray("     Recommendation: Run 'amiga-ia-setup' and select Node.js (universal) or PowerShell hooks."));
-            issueCount++;
-          } else if (hasPwshHooks && !isWindows) {
-            console.log(pc.yellow('  ⚠️  WARNING: PowerShell hooks detected on a non-Windows OS.'));
-            console.log(pc.gray("     Recommendation: Run 'amiga-ia-setup' and select Node.js (universal) or Bash hooks."));
-            issueCount++;
-          }
-        } else {
-          console.log(pc.gray('  ℹ️  No Amiga IA hooks found in ~/.claude/settings.json (Optional feature).'));
-        }
+      const legacyAmigaHooks = Object.values(settings.hooks || {}).flat()
+        .flatMap(group => (group && Array.isArray(group.hooks)) ? group.hooks : [group])
+        .filter(entry => entry && entry.command && isAmigaHookEntry(entry));
+      if (legacyAmigaHooks.length > 0) {
+        console.log(pc.yellow(`  ⚠️  WARNING: ~/.claude/settings.json holds ${legacyAmigaHooks.length} Amiga IA hook entr${legacyAmigaHooks.length === 1 ? 'y' : 'ies'} from an earlier install; with the plugin they run twice.`));
+        console.log(pc.gray("     Recommendation: Run 'ami install' to remove them."));
+        issueCount++;
       } else {
-        console.log(pc.gray('  ℹ️  No Amiga IA hooks found in ~/.claude/settings.json (Optional feature).'));
+        console.log(pc.green('  ✅ settings.json is valid JSON and holds no Amiga IA hooks from earlier installs.'));
       }
     } catch (e) {
       console.log(pc.red('❌ ERROR: ~/.claude/settings.json contains invalid JSON syntax.'));
@@ -1294,29 +1226,7 @@ async function runInstall(options = {}) {
   if (choices.includes('claude')) {
     console.log(pc.blue('\nInstalling for Claude Code...'));
     const selectedPacks = packsByAssistant.claude;
-    const packCapabilities = getAllPackCapabilities(selectedPacks);
-    const claudeSkillsDir = path.join(claudeDir, 'skills');
-    const claudeAgentsDir = path.join(claudeDir, 'agents');
-    if (!fs.existsSync(claudeSkillsDir)) fs.mkdirSync(claudeSkillsDir, { recursive: true });
-    if (!fs.existsSync(claudeAgentsDir)) fs.mkdirSync(claudeAgentsDir, { recursive: true });
-
-    const claudeOwned = getOwnedAmigaNames(loadReceipt(claudeDir));
-    cleanUnselectedPackFiles(claudeSkillsDir, packCapabilities.skills, true, claudeOwned);
-    cleanUnselectedPackFiles(claudeAgentsDir, packCapabilities.agents.map(a => `${a}.md`), true, claudeOwned);
-    cleanOrphanedFiles(sourceSkillsDir, claudeSkillsDir, true, claudeOwned);
-    cleanOrphanedFiles(sourceAgentsDir, claudeAgentsDir, true, claudeOwned);
-
-    const claudeCopyOptions = { claudeSkillsDir };
-    for (const skill of packCapabilities.skills) {
-      const src = path.join(sourceSkillsDir, skill);
-      const dest = path.join(claudeSkillsDir, skill);
-      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
-    }
-    for (const agent of packCapabilities.agents) {
-      const src = path.join(sourceAgentsDir, `${agent}.md`);
-      const dest = path.join(claudeAgentsDir, `${agent}.md`);
-      if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
-    }
+    installClaudePlugins(selectedPacks, currentVersion);
 
     if (installClaudeModsExt) {
       try {
@@ -1337,12 +1247,9 @@ async function runInstall(options = {}) {
       }
     }
 
-    saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks, files: receiptFileEntries(packCapabilities, '.md') });
-    console.log(pc.green(`✅ Skills and Agents directories successfully configured [packs: ${selectedPacks.join(', ')}].`));
-
     const claudeRuleContent = `## Amiga IA Universal Directives
-- **Skills & Subagents:** Inspect and proactively invoke \`ami-*\` skills and specialized subagents for planning, coding sessions, git hygiene, documentation, PR reviews, and releases.
-- **Workflow Orchestration:** When handling complex tasks or release lifecycles, use main-session orchestrators (\`ami-ship-change\`) and specialized subagents (\`ami-change-validator\`, \`ami-release-manager\`, \`ami-tech-lead\`).
+- **Skills & Subagents:** Inspect and proactively invoke the \`amiga-ia:*\` skills and specialized subagents (and those of the installed \`amiga-ia-<pack>\` plugins) for planning, coding sessions, git hygiene, documentation, PR reviews, and releases.
+- **Workflow Orchestration:** When handling complex tasks or release lifecycles, use main-session orchestrators (\`amiga-ia:ami-ship-change\`) and specialized subagents (\`amiga-ia:ami-change-validator\`, \`amiga-ia:ami-release-manager\`, \`amiga-ia:ami-tech-lead\`).
 - **Clean Commits:** Follow Conventional Commits in English (\`feat:\`, \`fix:\`, \`chore:\`, \`refactor:\`).`;
 
     let installClaudeRules = Boolean(options.withRules);
@@ -1361,57 +1268,6 @@ async function runInstall(options = {}) {
       }
     } else {
       console.log(pc.gray(`⏭️ Rules installation skipped for Claude Code.${options.nonInteractive ? ' Re-run with --with-rules to include them.' : ''}`));
-    }
-
-    if (fs.existsSync(sourceSettingsPath)) {
-      let installHooks = Boolean(options.withHooks);
-      if (!options.nonInteractive) {
-        console.log('\nClaude Code supports powerful background Hooks (Pre-commit checks, context restoring).');
-        installHooks = await confirm({ message: 'Install recommended Amiga IA Hooks? (We will merge them and create a backup)', initialValue: true });
-        if (isCancel(installHooks)) process.exit(0);
-      }
-      if (installHooks) {
-        if (!fs.existsSync(claudeDir)) fs.mkdirSync(claudeDir, { recursive: true });
-        
-        const claudeSettings = path.join(claudeDir, 'settings.json');
-        const backupPath = path.join(claudeDir, 'settings.json.amiga-backup');
-        
-        if (fs.existsSync(claudeSettings) && !fs.existsSync(backupPath)) {
-          fs.copyFileSync(claudeSettings, backupPath);
-          console.log(pc.green('✅ Backup created at ~/.claude/settings.json.amiga-backup'));
-        }
-        
-        // Non-interactive installs always use the universal Node.js engine.
-        let engine = 'n';
-        if (!options.nonInteractive) {
-          engine = await select({
-            message: 'Which hook engine should be used?',
-            options: [
-              { label: 'Node.js (Universal - works on any OS) ← recommended', value: 'n' },
-              { label: 'Bash (macOS/Linux)', value: 'b' },
-              { label: 'PowerShell (Windows)', value: 'p' }
-            ]
-          });
-          if (isCancel(engine)) process.exit(0);
-        }
-
-        let merged = false;
-        if (engine === 'b') {
-          merged = installBashHooks(claudeDir, claudeSettings);
-        } else if (engine === 'p') {
-          merged = installPwshHooks(claudeDir, claudeSettings);
-        } else {
-          merged = installNodeHooks(claudeDir, claudeSettings, { targetEnv: 'claude' });
-        }
-
-        if (merged) {
-          console.log(pc.green('✅ Hooks successfully configured and merged into settings.json.'));
-        } else {
-          console.log(pc.yellow('⚠️ Hooks merge skipped due to JSON parse error.'));
-        }
-      } else {
-        console.log(pc.gray(`⏭️ Hooks installation skipped.${options.nonInteractive ? ' Re-run with --with-hooks to include them.' : ''}`));
-      }
     }
   }
 
@@ -1634,6 +1490,19 @@ async function runUninstall() {
     if (modsRemoval.removedCount > 0) {
       console.log(pc.green(`✅ Removed ${modsRemoval.removedCount} Claude Code mod(s) from ~/.claude/mods/.`));
     }
+    const cli = createClaudeCli();
+    if (isClaudeCliAvailable(cli)) {
+      const pluginRemoval = removeClaudePlugins(cli, Object.keys(loadRegistry().packs || {}));
+      for (const failure of pluginRemoval.failures) {
+        console.log(pc.red(`❌ ${failure.id}: ${failure.stderr.trim()}`));
+      }
+      if (pluginRemoval.removed.length > 0) {
+        console.log(pc.green(`✅ Uninstalled Claude Code plugins: ${pluginRemoval.removed.join(', ')}.`));
+      }
+    } else if (isClaudePluginInstall()) {
+      console.log(pc.yellow("⚠️ The Claude Code CLI ('claude') is not on PATH; uninstall the amiga-ia plugins with '/plugin' in Claude Code."));
+    }
+    // Files from pre-plugin installs, if any are left.
     deleteMatchingFiles(sourceSkillsDir, path.join(claudeDir, 'skills'));
     deleteMatchingFiles(sourceAgentsDir, path.join(claudeDir, 'agents'));
     const claudeManifest = path.join(claudeDir, '.amiga-version.json');
@@ -1652,10 +1521,12 @@ async function runUninstall() {
       console.log(pc.green('✅ Removed Amiga IA rules block from ~/.claude/CLAUDE.md.'));
     }
     
-    const removeHooks = await confirm({ message: 'Do you want to remove the Amiga IA Hooks from Claude Code settings?', initialValue: true });
+    // Plugin installs carry their hooks; only installs from before ADR-028 left entries in settings.json.
+    const claudeSettings = path.join(claudeDir, 'settings.json');
+    const removeHooks = hasLegacyClaudeHooks(claudeSettings)
+      && await confirm({ message: 'Do you want to remove the Amiga IA Hooks from Claude Code settings?', initialValue: true });
     if (isCancel(removeHooks)) process.exit(0);
     if (removeHooks) {
-      const claudeSettings = path.join(claudeDir, 'settings.json');
       const backupPath = path.join(claudeDir, 'settings.json.amiga-backup');
       
       const cleaned = removeAmigaHooks(claudeSettings);
@@ -1771,6 +1642,16 @@ function warnPackGaps(assistant) {
   }
 }
 
+// A pack change on a loose Claude install would mix the two distributions; `ami install` migrates it first.
+function claudePackChangeAllowed() {
+  if (!fs.existsSync(claudeDir)) return false;
+  if (isClaudePluginInstall()) return true;
+  if (hasAmigaItems(claudeDir)) {
+    console.log(pc.yellow("  ⚠️ Claude Code still has the pre-plugin install. Run 'ami install' to switch it to plugins, then change packs."));
+  }
+  return false;
+}
+
 const assistantFilter = (assistants) => (assistant) => !assistants || assistants.length === 0 || assistants.includes(assistant);
 
 async function runAdd(target, options = {}) {
@@ -1834,22 +1715,14 @@ async function runAdd(target, options = {}) {
     let addedCount = 0;
 
     // Claude Code
-    if (wants('claude') && fs.existsSync(claudeDir) && hasAmigaItems(claudeDir)) {
-      const claudeCopyOptions = { claudeSkillsDir: path.join(claudeDir, 'skills') };
-      for (const skill of packCapabilities.skills) {
-        const src = path.join(sourceSkillsDir, skill);
-        const dest = path.join(claudeDir, 'skills', skill);
-        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
+    if (wants('claude') && claudePackChangeAllowed()) {
+      const receipt = loadReceipt(claudeDir);
+      const packs = Array.from(new Set([...(receipt.installedPacks || ['essential']), packId]));
+      if (installClaudePlugins(packs, currentVersion)) {
+        console.log(pc.green('  ✅ Configured for Claude Code.'));
+        warnPackGaps('claude');
+        addedCount++;
       }
-      for (const agent of packCapabilities.agents) {
-        const src = path.join(sourceAgentsDir, `${agent}.md`);
-        const dest = path.join(claudeDir, 'agents', `${agent}.md`);
-        if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'claude', claudeCopyOptions);
-      }
-      updatePackReceipt(claudeDir, packId, 'add', receiptFileEntries(packCapabilities, '.md'));
-      console.log(pc.green('  ✅ Configured for Claude Code.'));
-      warnPackGaps('claude');
-      addedCount++;
     }
 
     // Antigravity
@@ -1957,18 +1830,14 @@ async function runRemove(target, options = {}) {
     const packCapabilities = getAllPackCapabilities([packId]);
 
     // Claude
-    if (wants('claude') && fs.existsSync(claudeDir) && hasAmigaItems(claudeDir)) {
-      for (const skill of packCapabilities.skills) {
-        const dest = path.join(claudeDir, 'skills', skill);
-        if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
+    if (wants('claude') && claudePackChangeAllowed()) {
+      const { version: currentVersion } = getPackageInfo();
+      const receipt = loadReceipt(claudeDir);
+      const packs = (receipt.installedPacks || ['essential']).filter(pack => pack !== packId);
+      if (installClaudePlugins(packs, currentVersion)) {
+        console.log(pc.green('  ✅ Cleaned from Claude Code.'));
+        warnPackGaps('claude');
       }
-      for (const agent of packCapabilities.agents) {
-        const dest = path.join(claudeDir, 'agents', `${agent}.md`);
-        if (fs.existsSync(dest)) fs.unlinkSync(dest);
-      }
-      updatePackReceipt(claudeDir, packId, 'remove', receiptFileEntries(packCapabilities, '.md'));
-      console.log(pc.green('  ✅ Cleaned from Claude Code.'));
-      warnPackGaps('claude');
     }
 
     // Antigravity
