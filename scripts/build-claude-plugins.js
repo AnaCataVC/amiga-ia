@@ -1,0 +1,177 @@
+const fs = require('fs');
+const path = require('path');
+const { translateFrontmatter } = require('../adapters/capability_translator');
+const { loadRegistry } = require('../src/core/registry');
+
+// ADR-028: every pack ships as its own Claude Code plugin from one marketplace in this repository.
+const MARKETPLACE_NAME = 'amiga-ia';
+const CORE_PACK = 'essential';
+const PLUGINS_DIR = path.join('plugins', 'claude');
+const HOOK_SCRIPTS = ['ami-pre-tool-use.js', 'ami-post-tool-use.js'];
+const COMMAND_MATCHER = 'Bash|PowerShell';
+const EDIT_MATCHER = 'Edit|MultiEdit|Write|NotebookEdit';
+
+function pluginNameForPack(packId) {
+  return packId === CORE_PACK ? 'amiga-ia' : `amiga-ia-${packId}`;
+}
+
+// Maps every shipped skill and agent to the plugin that carries it.
+function buildCapabilityIndex(registry) {
+  const index = new Map();
+  for (const [packId, pack] of Object.entries(registry.packs)) {
+    for (const name of pack.skills || []) index.set(name, { pack: packId, kind: 'skill' });
+    for (const name of pack.agents || []) index.set(name, { pack: packId, kind: 'agent' });
+  }
+  return index;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Claude Code resolves plugin skills and agents only by their namespaced name, and
+// ${CLAUDE_PLUGIN_ROOT} reaches only the plugin that contains the file. A reference to a file in
+// the same pack becomes a plugin-root path; one into another pack becomes the namespaced name.
+function rewriteForPlugin(content, ownPack, index, sourceFile) {
+  const namespaced = (name) => `${pluginNameForPack(index.get(name).pack)}:${name}`;
+  const lookup = (name) => {
+    if (!index.has(name)) throw new Error(`${sourceFile} references unknown capability ${name}`);
+    return index.get(name);
+  };
+
+  // A code span around a cross-pack path moves onto the namespaced name: "the `x:y` skill".
+  const rewritePaths = (input, pathPattern, kind, pluginPath) => input.replace(
+    new RegExp(`(^|[^\\w.\\/~-])(\`?)${pathPattern}(\`?)`, 'g'),
+    (_, lead, open, name, close) => {
+      const quoted = open && close;
+      if (lookup(name).pack === ownPack) return `${lead}${open}${pluginPath(name)}${close}`;
+      const label = quoted ? `\`${namespaced(name)}\`` : namespaced(name);
+      return `${lead}${quoted ? '' : open}the ${label} ${kind}${quoted ? '' : close}`;
+    }
+  );
+  let text = rewritePaths(content, '(?:~\\/\\.agents\\/skills\\/|skills\\/)(ami-[a-z0-9-]+)\\/SKILL\\.md', 'skill',
+    name => `\${CLAUDE_PLUGIN_ROOT}/skills/${name}/SKILL.md`);
+  text = rewritePaths(text, 'agents\\/(ami-[a-z0-9-]+)\\.md', 'agent',
+    name => `\${CLAUDE_PLUGIN_ROOT}/agents/${name}.md`);
+
+  // Bare mentions become namespaced, except the frontmatter `name:` that Claude Code prefixes itself.
+  const names = [...index.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const bare = new RegExp(`(?<![\\w:/.-])(${names.join('|')})(?![\\w-])`, 'g');
+  return text
+    .split('\n')
+    .map(line => (/^name:\s/.test(line) ? line : line.replace(bare, name => namespaced(name))))
+    .join('\n');
+}
+
+function writeFile(targetPath, content) {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+}
+
+function copyCapabilityTree(sourceDir, targetDir, ownPack, index, kind, rootDir) {
+  for (const entry of fs.readdirSync(sourceDir)) {
+    const sourcePath = path.join(sourceDir, entry);
+    const targetPath = path.join(targetDir, entry);
+    if (fs.statSync(sourcePath).isDirectory()) {
+      copyCapabilityTree(sourcePath, targetPath, ownPack, index, kind, rootDir);
+    } else if (entry.endsWith('.md')) {
+      const relPath = path.relative(rootDir, sourcePath).replace(/\\/g, '/');
+      let content = fs.readFileSync(sourcePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+      content = content.replace(/\.gemini\/agents\//g, '.claude/agents/');
+      content = translateFrontmatter(content, 'claude', { kind }).replace(/\r\n/g, '\n');
+      writeFile(targetPath, rewriteForPlugin(content, ownPack, index, relPath));
+    } else {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.copyFileSync(sourcePath, targetPath);
+    }
+  }
+}
+
+function pluginManifest(pkg, packId, pack) {
+  const manifest = {
+    name: pluginNameForPack(packId),
+    version: pkg.version,
+    description: pack.description,
+    author: { name: 'Ana Catalina', url: 'https://ana-catalina.com' },
+    homepage: 'https://amiga-ia.ana-catalina.com',
+    repository: 'https://github.com/AnaCataVC/amiga-ia',
+    license: pkg.license || 'MIT',
+    keywords: ['amiga-ia', packId]
+  };
+  if (packId !== CORE_PACK) manifest.dependencies = [pluginNameForPack(CORE_PACK)];
+  return manifest;
+}
+
+function hooksConfig() {
+  const entry = (script) => ({
+    type: 'command',
+    command: 'node',
+    args: [`\${CLAUDE_PLUGIN_ROOT}/hooks/scripts/${script}`, '--platform', 'claude']
+  });
+  return {
+    hooks: {
+      PreToolUse: [{ matcher: COMMAND_MATCHER, hooks: [entry('ami-pre-tool-use.js')] }],
+      PostToolUse: [{ matcher: EDIT_MATCHER, hooks: [entry('ami-post-tool-use.js')] }]
+    }
+  };
+}
+
+function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const registry = loadRegistry();
+  const index = buildCapabilityIndex(registry);
+  const pluginsRoot = path.join(rootDir, PLUGINS_DIR);
+
+  // The output is fully generated, so it is rebuilt from scratch to drop renamed or removed files.
+  fs.rmSync(pluginsRoot, { recursive: true, force: true });
+
+  const marketplacePlugins = [];
+  for (const [packId, pack] of Object.entries(registry.packs)) {
+    const pluginName = pluginNameForPack(packId);
+    const pluginDir = path.join(pluginsRoot, pluginName);
+
+    for (const skill of pack.skills || []) {
+      copyCapabilityTree(path.join(rootDir, 'skills', skill), path.join(pluginDir, 'skills', skill), packId, index, 'skill', rootDir);
+    }
+    for (const agent of pack.agents || []) {
+      const sourcePath = path.join(rootDir, 'agents', `${agent}.md`);
+      const relPath = path.relative(rootDir, sourcePath).replace(/\\/g, '/');
+      let content = fs.readFileSync(sourcePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+      content = translateFrontmatter(content, 'claude', { kind: 'agent' }).replace(/\r\n/g, '\n');
+      writeFile(path.join(pluginDir, 'agents', `${agent}.md`), rewriteForPlugin(content, packId, index, relPath));
+    }
+
+    if (packId === CORE_PACK) {
+      for (const script of HOOK_SCRIPTS) {
+        const source = fs.readFileSync(path.join(rootDir, 'hooks', 'scripts', script), 'utf8').replace(/\r\n/g, '\n');
+        writeFile(path.join(pluginDir, 'hooks', 'scripts', script), rewriteForPlugin(source, packId, index, `hooks/scripts/${script}`));
+      }
+      writeFile(path.join(pluginDir, 'hooks', 'hooks.json'), `${JSON.stringify(hooksConfig(), null, 2)}\n`);
+    }
+
+    writeFile(path.join(pluginDir, '.claude-plugin', 'plugin.json'), `${JSON.stringify(pluginManifest(pkg, packId, pack), null, 2)}\n`);
+    marketplacePlugins.push({
+      name: pluginName,
+      source: `./${PLUGINS_DIR.replace(/\\/g, '/')}/${pluginName}`,
+      description: pack.description
+    });
+  }
+
+  const marketplace = {
+    name: MARKETPLACE_NAME,
+    owner: { name: 'Ana Catalina', url: 'https://ana-catalina.com' },
+    description: 'Amiga IA skills, subagents and hooks for Claude Code, one plugin per pack.',
+    plugins: marketplacePlugins
+  };
+  writeFile(path.join(rootDir, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`);
+  return { pluginsRoot, plugins: marketplacePlugins.map(plugin => plugin.name) };
+}
+
+module.exports = {
+  MARKETPLACE_NAME,
+  PLUGINS_DIR,
+  buildClaudePlugins,
+  buildCapabilityIndex,
+  pluginNameForPack,
+  rewriteForPlugin
+};

@@ -1,0 +1,16 @@
+{
+  "name": "amiga-ia",
+  "version": "6.4.3",
+  "description": "Core software engineering, architecture, code quality, git hygiene, review, release, documentation, and testing capabilities.",
+  "author": {
+    "name": "Ana Catalina",
+    "url": "https://ana-catalina.com"
+  },
+  "homepage": "https://amiga-ia.ana-catalina.com",
+  "repository": "https://github.com/AnaCataVC/amiga-ia",
+  "license": "MIT",
+  "keywords": [
+    "amiga-ia",
+    "essential"
+  ]
+}

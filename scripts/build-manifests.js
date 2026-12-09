@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { translateFrontmatter } = require('../adapters/capability_translator');
+const { buildClaudePlugins } = require('./build-claude-plugins');
 
 const READ_ONLY_AGENTS = new Set([
   'ami-repo-auditor',
@@ -221,6 +222,9 @@ function buildManifests() {
     fs.writeFileSync(path.join(codexAgentsDir, `${agentBaseName}.toml`), toml, 'utf8');
   }
   console.log('✅ Generated Codex skills and custom agent files');
+
+  const { plugins } = buildClaudePlugins(rootDir);
+  console.log(`✅ Generated Claude Code plugins and marketplace (${plugins.join(', ')})`);
 
   console.log('✨ Package validation and build complete!\n');
 }

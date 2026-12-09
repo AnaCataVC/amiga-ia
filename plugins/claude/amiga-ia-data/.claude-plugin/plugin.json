@@ -1,0 +1,19 @@
+{
+  "name": "amiga-ia-data",
+  "version": "6.4.3",
+  "description": "Data science profiling, SQL query optimization, data schema consistency checks, and analytical dashboards.",
+  "author": {
+    "name": "Ana Catalina",
+    "url": "https://ana-catalina.com"
+  },
+  "homepage": "https://amiga-ia.ana-catalina.com",
+  "repository": "https://github.com/AnaCataVC/amiga-ia",
+  "license": "MIT",
+  "keywords": [
+    "amiga-ia",
+    "data"
+  ],
+  "dependencies": [
+    "amiga-ia"
+  ]
+}

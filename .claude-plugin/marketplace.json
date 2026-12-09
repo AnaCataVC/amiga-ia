@@ -1,0 +1,35 @@
+{
+  "name": "amiga-ia",
+  "owner": {
+    "name": "Ana Catalina",
+    "url": "https://ana-catalina.com"
+  },
+  "description": "Amiga IA skills, subagents and hooks for Claude Code, one plugin per pack.",
+  "plugins": [
+    {
+      "name": "amiga-ia",
+      "source": "./plugins/claude/amiga-ia",
+      "description": "Core software engineering, architecture, code quality, git hygiene, review, release, documentation, and testing capabilities."
+    },
+    {
+      "name": "amiga-ia-cleanroom",
+      "source": "./plugins/claude/amiga-ia-cleanroom",
+      "description": "Double-blind Cleanroom TDD: contract freezing, an isolated builder and black-box tester, and arbitration of failures."
+    },
+    {
+      "name": "amiga-ia-discovery",
+      "source": "./plugins/claude/amiga-ia-discovery",
+      "description": "Finds automation opportunities and project-specific skills or subagents worth scaffolding for Claude Code, Antigravity, and Codex."
+    },
+    {
+      "name": "amiga-ia-data",
+      "source": "./plugins/claude/amiga-ia-data",
+      "description": "Data science profiling, SQL query optimization, data schema consistency checks, and analytical dashboards."
+    },
+    {
+      "name": "amiga-ia-ui",
+      "source": "./plugins/claude/amiga-ia-ui",
+      "description": "UI wireframing, UX interaction design, living prototypes, and token consistency auditing."
+    }
+  ]
+}
