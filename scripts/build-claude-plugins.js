@@ -58,9 +58,30 @@ function rewriteForPlugin(content, ownPack, index, sourceFile) {
     .join('\n');
 }
 
+// Paths written by the build in progress, so files it no longer produces can be pruned afterwards.
+let writtenPaths = new Set();
+
+// Unchanged files are left untouched: tests run in parallel processes and read the committed
+// output while another test rebuilds it, so a rebuild must never remove or truncate a file it keeps.
 function writeFile(targetPath, content) {
+  writtenPaths.add(path.resolve(targetPath));
+  const next = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8');
+  if (fs.existsSync(targetPath) && fs.readFileSync(targetPath).equals(next)) return;
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  fs.writeFileSync(targetPath, content, 'utf8');
+  fs.writeFileSync(targetPath, next);
+}
+
+function pruneUnwritten(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      pruneUnwritten(entryPath);
+      if (fs.readdirSync(entryPath).length === 0) fs.rmdirSync(entryPath);
+    } else if (!writtenPaths.has(path.resolve(entryPath))) {
+      fs.unlinkSync(entryPath);
+    }
+  }
 }
 
 function toClaudeMarkdown(sourcePath, ownPack, index, kind, rootDir) {
@@ -80,8 +101,7 @@ function copyCapabilityTree(sourceDir, targetDir, ownPack, index, kind, rootDir)
     } else if (entry.endsWith('.md')) {
       writeFile(targetPath, toClaudeMarkdown(sourcePath, ownPack, index, kind, rootDir));
     } else {
-      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-      fs.copyFileSync(sourcePath, targetPath);
+      writeFile(targetPath, fs.readFileSync(sourcePath));
     }
   }
 }
@@ -121,8 +141,7 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
   const index = buildCapabilityIndex(registry);
   const pluginsRoot = path.join(rootDir, PLUGINS_DIR);
 
-  // The output is fully generated, so it is rebuilt from scratch to drop renamed or removed files.
-  fs.rmSync(pluginsRoot, { recursive: true, force: true });
+  writtenPaths = new Set();
 
   const marketplacePlugins = [];
   for (const [packId, pack] of Object.entries(registry.packs)) {
@@ -160,6 +179,8 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
     plugins: marketplacePlugins
   };
   writeFile(path.join(rootDir, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`);
+  // The output is fully generated, so files from renamed or removed capabilities are dropped.
+  pruneUnwritten(pluginsRoot);
   return { pluginsRoot, plugins: marketplacePlugins.map(plugin => plugin.name) };
 }
 

@@ -266,7 +266,9 @@ async function main() {
     runCmd(`npm version ${targetVersion} --no-git-tag-version`, { cwd: rootDir });
 
     console.log(pc.blue('2. Creating atomic pre-tag commit...'));
-    runCmd('git add package.json package-lock.json', { cwd: rootDir });
+    // Generated plugin manifests carry the package version, so they are rebuilt with the bump.
+    runCmd('npm run build', { cwd: rootDir });
+    runCmd('git add package.json package-lock.json plugins .claude-plugin', { cwd: rootDir });
     runCmd(`git commit -m "chore(release): bump version to v${targetVersion} [skip ci]"`, { cwd: rootDir });
     committed = true;
 
