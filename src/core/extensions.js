@@ -4,6 +4,8 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 const { loadReceipt, saveReceipt } = require('./receipts');
 
+// Fallback removal list for receipts that predate per-install mod tracking. It keeps retired mods
+// (close-checklist, context-guard) so uninstall still clears copies an older install left behind.
 const DEFAULT_CLAUDE_MODS = [
   'child-sessions',
   'cleanroom-guard',

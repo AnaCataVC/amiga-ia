@@ -116,16 +116,17 @@ La selección de packs queda guardada por asistente en su recibo de instalación
 
 ### Gestión de Extensiones de Runtime para Claude Code (`ami add claude-mods`)
 
-`claude-mods` conecta Amiga IA con **`AnaCataVC/ami-claude-mods`**, instalando 6 mods en `~/.claude/mods/`:
-* `hooks-viewer`: Panel lateral para inspeccionar hooks cargados y plugins activos.
-* `undelegated-reads`: Disyuntor que promueve la delegación de búsquedas mecánicas a subagentes.
-* `close-checklist`: Inspector de seguridad previo al cierre que verifica cambios en git y contenedores activos.
-* `child-sessions`: Bandeja de mensajes interactiva de subagentes sobre el prompt.
+`claude-mods` conecta Amiga IA con **`AnaCataVC/ami-claude-mods`**, instalando todos los mods de ese repositorio en `~/.claude/mods/`:
+* `child-sessions`: Bandeja sobre el prompt con mensajes de otras sesiones y subagentes.
 * `cleanroom-guard`: Aislamiento a nivel de host para Cleanroom TDD de doble ciego.
-* `context-guard`: Alineación de perfiles de GitHub CLI y clústeres de Kubernetes según el espacio de trabajo.
+* `hooks-viewer`: Panel lateral con los hooks configurados y los mods cargados.
+* `orchestrate-plan`: Panel en vivo con el avance del `plan.md` más cercano.
+* `quota-pace`: Reparte el límite de uso semanal entre los días hábiles en la línea de estado.
+* `session-share`: Parte de la cuota de 5 horas y 7 días gastada en la sesión actual.
+* `undelegated-reads`: Disyuntor que promueve la delegación de lecturas mecánicas a subagentes.
 
 ```bash
-# Instalar los 6 mods en ~/.claude/mods/:
+# Instalar los mods de Claude Code en ~/.claude/mods/:
 ami add claude-mods
 
 # Desinstalar los mods de ~/.claude/mods/:

@@ -120,8 +120,6 @@
       "mods": [
         "child-sessions",
         "cleanroom-guard",
-        "close-checklist",
-        "context-guard",
         "hooks-viewer",
         "orchestrate-plan",
         "quota-pace",
