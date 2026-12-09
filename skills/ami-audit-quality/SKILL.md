@@ -1,6 +1,6 @@
 ---
 name: ami-audit-quality
-description: Use before pushing or opening a PR — runs the repo's lint, type-check and tests on modified files, then inspects the diff for security, failure-path, schema and structural defects. NOT for repo-wide debt (use ami-scan-tech-debt).
+description: Use before pushing or opening a PR — runs lint, type-check and tests on modified files, then inspects the diff for security, failure-path, schema and structure. NOT a bare pass/fail run nor repo-wide debt (ami-scan-tech-debt).
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write
 ---
 
@@ -10,11 +10,13 @@ When invoked, act as a strict Code Reviewer focused on code verification by exec
 
 Everything else reviews by reading; this skill begins by reviewing through execution.
 
+**Runtime check:** if the user only wants the checks run for a pass/fail verdict, with no diff review, stop and offer the repo's verification skill if one exists.
+
 ## Workflow
 
 ### 1. Scope and Execution Verification (Run What the Repo Declares)
 
-Before reading code heuristically, verify whether the repository's own tooling passes on the modified changes:
+Before reading code heuristically, verify whether the repository's own tooling passes on the modified changes. Reuse the repo's verification skill verdict (including its gaps) when one exists instead of re-running; otherwise follow the recipe below:
 
 1. **Discover Declared Tooling:**
    Inspect the repository's configuration manifests for declared verification commands:
