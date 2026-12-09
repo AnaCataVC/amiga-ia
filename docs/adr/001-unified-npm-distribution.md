@@ -37,4 +37,4 @@ We decisioned to **deprecate native plugin manifests (`plugin.json` and `.claude
 
 ## Status
 
-**Accepted** & Implemented in `v2.7.0`.
+**Accepted** & Implemented in `v2.7.0`. Superseded for Claude Code by [ADR-028](028-claude-code-native-plugin-distribution.md), which also records that Antigravity installs as a native plugin.
