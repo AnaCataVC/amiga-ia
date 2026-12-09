@@ -1,6 +1,6 @@
 {
   "name": "amiga-ia-cleanroom",
-  "version": "7.0.1",
+  "version": "7.0.2",
   "description": "Double-blind Cleanroom TDD: contract freezing, an isolated builder and black-box tester, and arbitration of failures.",
   "author": {
     "name": "Ana Catalina",
