@@ -1,6 +1,6 @@
 {
   "name": "amiga-ia-discovery",
-  "version": "7.0.2",
+  "version": "7.1.0",
   "description": "Finds automation opportunities and project-specific skills or subagents worth scaffolding for Claude Code, Antigravity, and Codex.",
   "author": {
     "name": "Ana Catalina",
