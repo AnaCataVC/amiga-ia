@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const {
   MARKETPLACE_NAME,
   pluginIdForPack,
+  HOOKS_PLUGIN_ID,
   createClaudeCli,
   syncClaudePlugins,
   removeClaudePlugins
@@ -36,7 +37,7 @@ describe('Claude Code plugin sync (ADR-028)', () => {
     const result = syncClaudePlugins(cli, ['ui', 'essential'], PACKS, '/pkg');
     assert.ok(result.ok);
     assert.ok(state.calls.includes('plugin marketplace add /pkg'));
-    assert.deepStrictEqual(result.installed, [pluginIdForPack('essential'), pluginIdForPack('ui')]);
+    assert.deepStrictEqual(result.installed, [pluginIdForPack('essential'), pluginIdForPack('ui'), HOOKS_PLUGIN_ID]);
   });
 
   test('an existing amiga-ia marketplace is updated, not added again', () => {
@@ -70,14 +71,32 @@ describe('Claude Code plugin sync (ADR-028)', () => {
     assert.ok(!state.calls.some(call => call.startsWith('plugin install')));
   });
 
-  test('removal uninstalls optional packs before core and drops the marketplace', () => {
+  test('the hooks plugin is installed after core by default', () => {
+    const { cli } = fakeClaude();
+    const result = syncClaudePlugins(cli, ['essential'], PACKS, '/pkg');
+    assert.deepStrictEqual(result.installed, [pluginIdForPack('essential'), HOOKS_PLUGIN_ID]);
+  });
+
+  test('declining hooks skips the hooks plugin and uninstalls one already present', () => {
     const { state, cli } = fakeClaude({
       marketplaces: [MARKETPLACE_NAME],
-      plugins: [pluginIdForPack('essential'), pluginIdForPack('cleanroom')]
+      plugins: [pluginIdForPack('essential'), HOOKS_PLUGIN_ID]
+    });
+    const result = syncClaudePlugins(cli, ['essential'], PACKS, '/pkg', { withHooks: false });
+    assert.ok(result.ok);
+    assert.deepStrictEqual(result.installed, [pluginIdForPack('essential')]);
+    assert.deepStrictEqual(result.removed, [HOOKS_PLUGIN_ID]);
+    assert.ok(!state.plugins.includes(HOOKS_PLUGIN_ID));
+  });
+
+  test('removal uninstalls the hooks plugin and optional packs before core and drops the marketplace', () => {
+    const { state, cli } = fakeClaude({
+      marketplaces: [MARKETPLACE_NAME],
+      plugins: [pluginIdForPack('essential'), pluginIdForPack('cleanroom'), HOOKS_PLUGIN_ID]
     });
     const result = removeClaudePlugins(cli, PACKS);
     assert.ok(result.ok);
-    assert.deepStrictEqual(result.removed, [pluginIdForPack('cleanroom'), pluginIdForPack('essential')]);
+    assert.deepStrictEqual(result.removed, [HOOKS_PLUGIN_ID, pluginIdForPack('cleanroom'), pluginIdForPack('essential')]);
     assert.deepStrictEqual(state.marketplaces, []);
   });
 

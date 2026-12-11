@@ -434,7 +434,8 @@ function saveVersionManifest(targetDir, version, extra = {}) {
       knownPacks: Object.keys(loadRegistry().packs || {}),
       installedExtensions: extra.installedExtensions || existing.installedExtensions || {},
       files: extra.files || existing.files || [],
-      distribution: extra.distribution || existing.distribution
+      distribution: extra.distribution || existing.distribution,
+      hooks: typeof extra.hooks === 'boolean' ? extra.hooks : existing.hooks
     }, null, 2);
     fs.writeFileSync(manifestPath, data);
   } catch (e) {
@@ -521,18 +522,24 @@ function migrateLooseClaudeInstall() {
     console.log(pc.green(`✅ Removed ${removed.length} skill(s) and agent(s) copied into ~/.claude by earlier installs.`));
   }
   if (hooksRemoved) {
-    console.log(pc.green('✅ Removed the Amiga IA hooks earlier installs merged into ~/.claude/settings.json; the amiga-ia plugin ships them now.'));
+    console.log(pc.green('✅ Removed the Amiga IA hooks earlier installs merged into ~/.claude/settings.json; the amiga-ia-hooks plugin ships them now.'));
   }
 }
 
+// The hooks plugin stays installed unless the user declined it, so updates keep the commit guards.
+function previousClaudeHooks() {
+  const receipt = loadReceipt(claudeDir);
+  return !(receipt && receipt.hooks === false);
+}
+
 // Installs the selected packs as plugins; the loose install is migrated only once every plugin is in.
-function installClaudePlugins(selectedPacks, currentVersion) {
+function installClaudePlugins(selectedPacks, currentVersion, withHooks = previousClaudeHooks()) {
   const cli = createClaudeCli();
   if (!isClaudeCliAvailable(cli)) {
     console.log(pc.yellow("⚠️ The Claude Code CLI ('claude') is not on PATH. Install Claude Code, then re-run 'ami install'."));
     return false;
   }
-  const result = syncClaudePlugins(cli, selectedPacks, Object.keys(loadRegistry().packs || {}));
+  const result = syncClaudePlugins(cli, selectedPacks, Object.keys(loadRegistry().packs || {}), undefined, { withHooks });
   for (const failure of result.failures) {
     console.log(pc.red(`❌ ${failure.id}: ${failure.stderr.trim()}`));
   }
@@ -541,8 +548,8 @@ function installClaudePlugins(selectedPacks, currentVersion) {
     return false;
   }
   migrateLooseClaudeInstall();
-  saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks, files: [], distribution: 'plugin' });
-  console.log(pc.green(`✅ Claude Code plugins installed from the amiga-ia marketplace [packs: ${selectedPacks.join(', ')}]. Start a new session or run /reload-plugins.`));
+  saveVersionManifest(claudeDir, currentVersion, { installedPacks: selectedPacks, files: [], distribution: 'plugin', hooks: withHooks });
+  console.log(pc.green(`✅ Claude Code plugins installed from the amiga-ia marketplace [packs: ${selectedPacks.join(', ')}; hooks: ${withHooks ? 'on' : 'off'}]. Start a new session or run /reload-plugins.`));
   return true;
 }
 
@@ -802,7 +809,7 @@ async function runDoctor() {
   }
 
   // 4. Hooks Health Check
-  // The amiga-ia plugin ships the Claude hooks (ADR-028); entries in settings.json come from earlier installs.
+  // The amiga-ia-hooks plugin ships the Claude hooks (ADR-029); entries in settings.json come from earlier installs.
   console.log(pc.blue('\n🔍 Checking Claude Code hooks configuration...'));
   const claudeSettingsPath = path.join(claudeDir, 'settings.json');
   if (fs.existsSync(claudeSettingsPath)) {
@@ -1047,7 +1054,8 @@ function parseInstallArgs(args = []) {
     claudeMods: null,
     nonInteractive: false,
     withRules: false,
-    withHooks: false
+    withHooks: false,
+    noHooks: false
   };
 
   // Lists split on spaces too: npm's PowerShell shim forwards an unquoted `essential,ui` as "essential ui".
@@ -1100,6 +1108,8 @@ function parseInstallArgs(args = []) {
       parsed.withRules = true;
     } else if (a === '--with-hooks') {
       parsed.withHooks = true;
+    } else if (a === '--no-hooks') {
+      parsed.noHooks = true;
     }
   }
 
@@ -1237,7 +1247,17 @@ async function runInstall(options = {}) {
   if (choices.includes('claude')) {
     console.log(pc.blue('\nInstalling for Claude Code...'));
     const selectedPacks = packsByAssistant.claude;
-    installClaudePlugins(selectedPacks, currentVersion);
+    // --no-hooks > --with-hooks > interactive choice > previous install (installed by default).
+    let claudeHooks = previousClaudeHooks();
+    if (options.noHooks) {
+      claudeHooks = false;
+    } else if (options.withHooks) {
+      claudeHooks = true;
+    } else if (!options.nonInteractive) {
+      claudeHooks = await confirm({ message: 'Install the Amiga IA hooks plugin for Claude Code (blocks commits with secrets or local paths, flags debug statements)?', initialValue: claudeHooks });
+      if (isCancel(claudeHooks)) process.exit(0);
+    }
+    installClaudePlugins(selectedPacks, currentVersion, claudeHooks);
 
     if (installClaudeModsExt) {
       try {
@@ -1532,7 +1552,7 @@ async function runUninstall() {
       console.log(pc.green('✅ Removed Amiga IA rules block from ~/.claude/CLAUDE.md.'));
     }
     
-    // Plugin installs carry their hooks; only installs from before ADR-028 left entries in settings.json.
+    // The amiga-ia-hooks plugin carries the hooks; only installs from before ADR-028 left entries in settings.json.
     const claudeSettings = path.join(claudeDir, 'settings.json');
     const removeHooks = hasLegacyClaudeHooks(claudeSettings)
       && await confirm({ message: 'Do you want to remove the Amiga IA Hooks from Claude Code settings?', initialValue: true });

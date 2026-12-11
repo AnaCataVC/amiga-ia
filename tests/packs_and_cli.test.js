@@ -250,6 +250,13 @@ describe('Amiga IA CLI Argument Parsing Tests', () => {
     assert.strictEqual(resAssShort.claudeMods, false);
   });
 
+  test('parseInstallArgs reads --no-hooks and leaves hooks undecided without it', () => {
+    assert.strictEqual(parseInstallArgs(['--no-hooks']).noHooks, true);
+    const plain = parseInstallArgs(['-y']);
+    assert.strictEqual(plain.noHooks, false);
+    assert.strictEqual(plain.withHooks, false);
+  });
+
   test('setup wizard lists Antigravity first, then Claude Code, then Codex (experimental) with only Antigravity selected by default', () => {
     assert.deepStrictEqual(ASSISTANT_PROMPT_OPTIONS, [
       { label: 'Antigravity (Gemini)', value: 'antigravity' },

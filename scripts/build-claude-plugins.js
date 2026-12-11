@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { translateFrontmatter } = require('../adapters/capability_translator');
 const { loadRegistry } = require('../src/core/registry');
-const { MARKETPLACE_NAME, CORE_PACK, pluginNameForPack } = require('../src/core/claude-plugins');
+const { MARKETPLACE_NAME, CORE_PACK, HOOKS_PLUGIN_NAME, pluginNameForPack } = require('../src/core/claude-plugins');
 
 // ADR-028: every pack ships as its own Claude Code plugin from one marketplace in this repository.
 const PLUGINS_DIR = path.join('plugins', 'claude');
@@ -106,9 +106,9 @@ function copyCapabilityTree(sourceDir, targetDir, ownPack, index, kind, rootDir)
   }
 }
 
-function pluginManifest(pkg, packId, pack) {
+function pluginManifest(pkg, packId, pack, name = pluginNameForPack(packId)) {
   const manifest = {
-    name: pluginNameForPack(packId),
+    name,
     version: pkg.version,
     description: pack.description,
     author: { name: 'Ana Catalina', url: 'https://ana-catalina.com' },
@@ -156,14 +156,6 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
       writeFile(path.join(pluginDir, 'agents', `${agent}.md`), toClaudeMarkdown(sourcePath, packId, index, 'agent', rootDir));
     }
 
-    if (packId === CORE_PACK) {
-      for (const script of HOOK_SCRIPTS) {
-        const source = fs.readFileSync(path.join(rootDir, 'hooks', 'scripts', script), 'utf8').replace(/\r\n/g, '\n');
-        writeFile(path.join(pluginDir, 'hooks', 'scripts', script), rewriteForPlugin(source, packId, index, `hooks/scripts/${script}`));
-      }
-      writeFile(path.join(pluginDir, 'hooks', 'hooks.json'), `${JSON.stringify(hooksConfig(), null, 2)}\n`);
-    }
-
     writeFile(path.join(pluginDir, '.claude-plugin', 'plugin.json'), `${JSON.stringify(pluginManifest(pkg, packId, pack), null, 2)}\n`);
     marketplacePlugins.push({
       name: pluginName,
@@ -172,10 +164,27 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
     });
   }
 
+  // ADR-029: the hooks live in their own plugin, so an install can keep the skills without them.
+  const hooksDir = path.join(pluginsRoot, HOOKS_PLUGIN_NAME);
+  for (const script of HOOK_SCRIPTS) {
+    const source = fs.readFileSync(path.join(rootDir, 'hooks', 'scripts', script), 'utf8').replace(/\r\n/g, '\n');
+    writeFile(path.join(hooksDir, 'hooks', 'scripts', script), rewriteForPlugin(source, null, index, `hooks/scripts/${script}`));
+  }
+  writeFile(path.join(hooksDir, 'hooks', 'hooks.json'), `${JSON.stringify(hooksConfig(), null, 2)}\n`);
+  const hooksPack = {
+    description: 'Advisory and guard hooks for Claude Code: blocks commits that stage secrets or local machine paths, and flags debug statements, invalid JSON and missing skill frontmatter after edits.'
+  };
+  writeFile(path.join(hooksDir, '.claude-plugin', 'plugin.json'), `${JSON.stringify(pluginManifest(pkg, 'hooks', hooksPack, HOOKS_PLUGIN_NAME), null, 2)}\n`);
+  marketplacePlugins.push({
+    name: HOOKS_PLUGIN_NAME,
+    source: `./${PLUGINS_DIR.replace(/\\/g, '/')}/${HOOKS_PLUGIN_NAME}`,
+    description: hooksPack.description
+  });
+
   const marketplace = {
     name: MARKETPLACE_NAME,
     owner: { name: 'Ana Catalina', url: 'https://ana-catalina.com' },
-    description: 'Amiga IA skills, subagents and hooks for Claude Code, one plugin per pack.',
+    description: 'Amiga IA skills, subagents and hooks for Claude Code: one plugin per pack, plus an optional hooks plugin.',
     plugins: marketplacePlugins
   };
   writeFile(path.join(rootDir, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`);
@@ -187,6 +196,7 @@ function buildClaudePlugins(rootDir = path.resolve(__dirname, '..')) {
 module.exports = {
   MARKETPLACE_NAME,
   PLUGINS_DIR,
+  HOOKS_PLUGIN_NAME,
   buildClaudePlugins,
   buildCapabilityIndex,
   pluginNameForPack,

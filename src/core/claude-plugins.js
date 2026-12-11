@@ -15,6 +15,11 @@ function pluginIdForPack(packId) {
   return `${pluginNameForPack(packId)}@${MARKETPLACE_NAME}`;
 }
 
+// Claude Code cannot disable one plugin's hooks while keeping its skills and agents, so the hooks
+// ship as a plugin of their own that an install can leave out (ADR-029).
+const HOOKS_PLUGIN_NAME = 'amiga-ia-hooks';
+const HOOKS_PLUGIN_ID = `${HOOKS_PLUGIN_NAME}@${MARKETPLACE_NAME}`;
+
 // A Windows npm install exposes `claude.cmd`, which only a shell can launch.
 function quoteForShell(arg) {
   return /[\s"&|<>^]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
@@ -64,7 +69,8 @@ function ensureMarketplace(cli, packageRoot = PACKAGE_ROOT) {
 
 // Installs the selected packs (core first) and uninstalls the Amiga plugins left unselected
 // (optional packs before core, since they depend on it). Never touches other marketplaces.
-function syncClaudePlugins(cli, selectedPacks, allPacks, packageRoot = PACKAGE_ROOT) {
+// The hooks plugin follows `withHooks`, which defaults to installed so an update keeps the guards.
+function syncClaudePlugins(cli, selectedPacks, allPacks, packageRoot = PACKAGE_ROOT, { withHooks = true } = {}) {
   const failures = [];
   const marketplace = ensureMarketplace(cli, packageRoot);
   if (!marketplace.ok) {
@@ -79,9 +85,17 @@ function syncClaudePlugins(cli, selectedPacks, allPacks, packageRoot = PACKAGE_R
     const result = cli.run(['plugin', 'install', id]);
     if (result.ok) installed.push(id); else failures.push({ id, stderr: result.stderr });
   }
+  if (withHooks) {
+    const result = cli.run(['plugin', 'install', HOOKS_PLUGIN_ID]);
+    if (result.ok) installed.push(HOOKS_PLUGIN_ID); else failures.push({ id: HOOKS_PLUGIN_ID, stderr: result.stderr });
+  }
 
   const present = new Set(installedAmigaPluginIds(cli) || []);
   const removed = [];
+  if (!withHooks && present.has(HOOKS_PLUGIN_ID)) {
+    const result = cli.run(['plugin', 'uninstall', HOOKS_PLUGIN_ID]);
+    if (result.ok) removed.push(HOOKS_PLUGIN_ID); else failures.push({ id: HOOKS_PLUGIN_ID, stderr: result.stderr });
+  }
   for (const pack of [...ordered].reverse().filter(pack => !selected.has(pack))) {
     const id = pluginIdForPack(pack);
     if (!present.has(id)) continue;
@@ -97,8 +111,7 @@ function removeClaudePlugins(cli, allPacks) {
   const ordered = [...allPacks.filter(pack => pack !== CORE_PACK), CORE_PACK];
   const removed = [];
   const failures = [];
-  for (const pack of ordered) {
-    const id = pluginIdForPack(pack);
+  for (const id of [HOOKS_PLUGIN_ID, ...ordered.map(pluginIdForPack)]) {
     if (!present.has(id)) continue;
     const result = cli.run(['plugin', 'uninstall', id]);
     if (result.ok) removed.push(id); else failures.push({ id, stderr: result.stderr });
@@ -117,6 +130,8 @@ module.exports = {
   PACKAGE_ROOT,
   pluginNameForPack,
   pluginIdForPack,
+  HOOKS_PLUGIN_NAME,
+  HOOKS_PLUGIN_ID,
   createClaudeCli,
   isClaudeCliAvailable,
   installedAmigaPluginIds,

@@ -7,6 +7,7 @@ const path = require('path');
 const {
   MARKETPLACE_NAME,
   PLUGINS_DIR,
+  HOOKS_PLUGIN_NAME,
   buildClaudePlugins,
   buildCapabilityIndex,
   pluginNameForPack,
@@ -60,13 +61,19 @@ describe('Claude Code plugins (ADR-028)', () => {
     }
   });
 
-  test('the marketplace lists one plugin per pack, and optional packs depend on the core plugin', () => {
+  test('the marketplace lists one plugin per pack plus the hooks plugin, and all depend on the core plugin', () => {
     const pkg = readJson(path.join(rootDir, 'package.json'));
     const marketplace = readJson(path.join(rootDir, '.claude-plugin', 'marketplace.json'));
     assert.strictEqual(marketplace.name, MARKETPLACE_NAME);
 
     const packIds = Object.keys(registry.packs);
-    assert.deepStrictEqual(marketplace.plugins.map(p => p.name).sort(), packIds.map(pluginNameForPack).sort());
+    assert.deepStrictEqual(marketplace.plugins.map(p => p.name).sort(), [...packIds.map(pluginNameForPack), HOOKS_PLUGIN_NAME].sort());
+
+    const hooksManifest = readJson(path.join(pluginsRoot, HOOKS_PLUGIN_NAME, '.claude-plugin', 'plugin.json'));
+    assert.strictEqual(hooksManifest.name, HOOKS_PLUGIN_NAME);
+    assert.strictEqual(hooksManifest.version, pkg.version);
+    assert.deepStrictEqual(hooksManifest.dependencies, ['amiga-ia']);
+    assert.deepStrictEqual(listFiles(path.join(pluginsRoot, HOOKS_PLUGIN_NAME)).filter(f => !f.startsWith('hooks/') && !f.startsWith('.claude-plugin/')), []);
 
     for (const packId of packIds) {
       const name = pluginNameForPack(packId);
@@ -109,12 +116,13 @@ describe('Claude Code plugins (ADR-028)', () => {
     }
   });
 
-  test('only the core plugin ships hooks, in exec form from the plugin root', () => {
+  // ADR-029: Claude Code cannot disable one plugin's hooks, so only a hooks-only plugin can be declined.
+  test('only the hooks plugin ships hooks, in exec form from the plugin root', () => {
     for (const pluginName of fs.readdirSync(pluginsRoot)) {
-      const hooksPath = path.join(pluginsRoot, pluginName, 'hooks', 'hooks.json');
-      assert.strictEqual(fs.existsSync(hooksPath), pluginName === 'amiga-ia', pluginName);
+      const hooksDir = path.join(pluginsRoot, pluginName, 'hooks');
+      assert.strictEqual(fs.existsSync(hooksDir), pluginName === HOOKS_PLUGIN_NAME, pluginName);
     }
-    const config = readJson(path.join(pluginsRoot, 'amiga-ia', 'hooks', 'hooks.json'));
+    const config = readJson(path.join(pluginsRoot, HOOKS_PLUGIN_NAME, 'hooks', 'hooks.json'));
     const entries = Object.values(config.hooks).flat().flatMap(group => group.hooks);
     assert.ok(entries.length > 0);
     for (const entry of entries) {
