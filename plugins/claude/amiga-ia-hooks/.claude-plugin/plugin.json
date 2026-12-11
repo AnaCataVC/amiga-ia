@@ -1,6 +1,6 @@
 {
   "name": "amiga-ia-hooks",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Advisory and guard hooks for Claude Code: blocks commits that stage secrets or local machine paths, and flags debug statements, invalid JSON and missing skill frontmatter after edits.",
   "author": {
     "name": "Ana Catalina",

@@ -1,6 +1,6 @@
 {
   "name": "amiga-ia-data",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Data science profiling, SQL query optimization, data schema consistency checks, and analytical dashboards.",
   "author": {
     "name": "Ana Catalina",
