@@ -14,7 +14,7 @@ This document describes how **Amiga IA** reaches its three supported platforms: 
 
 | Platform | Mechanism | What `ami install` writes |
 |---|---|---|
-| **Claude Code** | Native plugins from the `amiga-ia` marketplace, installed through the `claude` CLI. | One plugin per selected pack, plus the Amiga IA rules block in `~/.claude/CLAUDE.md` and the receipt `~/.claude/.amiga-version.json`. |
+| **Claude Code** | Native plugins from the `amiga-ia` marketplace, installed through the `claude` CLI. | One plugin per selected pack, the `amiga-ia-hooks` plugin unless declined ([ADR-029](../adr/029-optional-claude-hooks-plugin.md)), plus the Amiga IA rules block in `~/.claude/CLAUDE.md` and the receipt `~/.claude/.amiga-version.json`. |
 | **Antigravity** | Generated native plugin. | `~/.gemini/config/plugins/amiga-ia/` (skills, agents, `plugin.json`), optional rules in `~/.gemini/config/rules/`, optional hooks in `~/.gemini/config/hooks.json`. |
 | **Codex** | Copied files. | Skills in `~/.agents/skills/` (with path interpolation), compiled agent profiles in `~/.codex/agents/*.toml`, rules block in `~/.codex/AGENTS.md`, optional hooks in `~/.codex/hooks.json`. |
 
@@ -64,19 +64,21 @@ Antigravity ignores inline bash hooks in **secure mode** (its default). The Node
 ```text
 <package-root>/
 ├── .claude-plugin/
-│   └── marketplace.json            # Marketplace "amiga-ia": lists the five plugins
+│   └── marketplace.json            # Marketplace "amiga-ia": lists the six plugins
 ├── plugins/claude/
-│   ├── amiga-ia/                   # essential pack, ships the hooks
+│   ├── amiga-ia/                   # essential pack
 │   │   ├── .claude-plugin/plugin.json
 │   │   ├── skills/
-│   │   ├── agents/
-│   │   └── hooks/
-│   │       ├── hooks.json          # Exec form, node, ${CLAUDE_PLUGIN_ROOT}
-│   │       └── scripts/
+│   │   └── agents/
 │   ├── amiga-ia-cleanroom/         # cleanroom pack (depends on amiga-ia)
 │   ├── amiga-ia-discovery/         # discovery pack (depends on amiga-ia)
 │   ├── amiga-ia-data/              # data pack (depends on amiga-ia)
-│   └── amiga-ia-ui/                # ui pack (depends on amiga-ia)
+│   ├── amiga-ia-ui/                # ui pack (depends on amiga-ia)
+│   └── amiga-ia-hooks/             # optional hooks (depends on amiga-ia)
+│       ├── .claude-plugin/plugin.json
+│       └── hooks/
+│           ├── hooks.json          # Exec form, node, ${CLAUDE_PLUGIN_ROOT}
+│           └── scripts/
 ├── skills/                         # Canonical sources
 └── agents/
 ```
@@ -86,7 +88,7 @@ The plugin directories are build output. Edit the canonical `skills/`, `agents/`
 ### Key Rules
 
 1. **Skills and agents are namespaced by plugin**: `amiga-ia:ami-ship-change`, `amiga-ia-cleanroom:ami-cleanroom-builder`, and so on. A bare `ami-*` name does not resolve. The build rewrites cross-references and agent dispatches to namespaced names, and the CLAUDE.md rules block uses them too.
-2. **Hooks live in the `amiga-ia` plugin**, in `hooks/hooks.json`, in exec form (`command` plus `args`) with `${CLAUDE_PLUGIN_ROOT}` and `--platform claude`. They load and unload with the plugin; nothing is merged into `~/.claude/settings.json`.
+2. **Hooks live in the optional `amiga-ia-hooks` plugin** ([ADR-029](../adr/029-optional-claude-hooks-plugin.md)), which carries nothing else, in `hooks/hooks.json`, in exec form (`command` plus `args`) with `${CLAUDE_PLUGIN_ROOT}` and `--platform claude`. They load and unload with the plugin; nothing is merged into `~/.claude/settings.json`.
 3. **Optional packs declare `amiga-ia` as a dependency.** `${CLAUDE_PLUGIN_ROOT}` points only at the plugin that contains the file, so a plugin never reads another plugin's files by path; cross-pack references are invocations by namespaced name, with the inline fallbacks of ADR-027.
 4. **A plugin cannot load CLAUDE.md content**, so the installer still writes the rules block.
 
@@ -108,7 +110,7 @@ Hooks are advisory guardrails with explicit blocking guards (see [Hooks Architec
 
 | Platform | Scripts | Registered in |
 |---|---|---|
-| Claude Code | `hooks/scripts/ami-pre-tool-use.js`, `ami-post-tool-use.js` | The `amiga-ia` plugin's `hooks/hooks.json` |
+| Claude Code | `hooks/scripts/ami-pre-tool-use.js`, `ami-post-tool-use.js` | The `amiga-ia-hooks` plugin's `hooks/hooks.json` |
 | Antigravity | `hooks/scripts/ami-pre-tool-use.js`, `ami-post-tool-use.js` | `~/.gemini/config/hooks.json`, written by `installNodeHooks` |
 | Codex | `hooks/scripts/ami-codex-pre-tool-use.js`, `ami-codex-post-tool-use.js` | `~/.codex/hooks.json` |
 
@@ -137,7 +139,7 @@ ami install
 `ami install` (`bin/setup.js`):
 
 1. Detects which platforms are available (Claude Code, Antigravity, Codex) and asks which packs each one gets.
-2. **Claude Code:** registers the `amiga-ia` marketplace from the installed package folder and installs one plugin per selected pack through the `claude` CLI, which must be on `PATH`. If it is missing, the wizard warns and leaves any earlier install untouched. It then writes the rules block into `~/.claude/CLAUDE.md` and the receipt, which records `distribution: "plugin"`. It does not ask for a hooks engine.
+2. **Claude Code:** registers the `amiga-ia` marketplace from the installed package folder and installs one plugin per selected pack through the `claude` CLI, which must be on `PATH`. If it is missing, the wizard warns and leaves any earlier install untouched. It then writes the rules block into `~/.claude/CLAUDE.md` and the receipt, which records `distribution: "plugin"` and the hooks choice. It asks whether to install the `amiga-ia-hooks` plugin (yes by default, `--no-hooks` to decline), but not for a hooks engine.
 3. **Antigravity:** copies and translates skills and agents into the plugin directory and optionally installs rules and Node.js hooks.
 4. **Codex:** copies skills, compiles agent profiles to TOML, and optionally merges Codex hooks.
 

@@ -17,7 +17,7 @@ Hooks in Amiga IA act as non-blocking guardrails that provide real-time advisory
 
 ## 2. Hook Engines
 
-The installer registers Node.js scripts only. Claude Code has no engine choice: the `amiga-ia` plugin ships the hooks (see [Plugin Architecture](plugin-architecture.md) and [ADR-028](../adr/028-claude-code-native-plugin-distribution.md)).
+The installer registers Node.js scripts only. Claude Code has no engine choice: the optional `amiga-ia-hooks` plugin ships the hooks, installed by default and declined with `--no-hooks` (see [Plugin Architecture](plugin-architecture.md), [ADR-028](../adr/028-claude-code-native-plugin-distribution.md) and [ADR-029](../adr/029-optional-claude-hooks-plugin.md)).
 
 | Engine | Primary Entrypoint | Registered By | Best Suited For |
 |---|---|---|---|

@@ -64,13 +64,14 @@ For Claude Code, `ami install` does not copy skills or agents and does not edit 
 
 | Pack | Plugin |
 | :--- | :--- |
-| `essential` | `amiga-ia` (also ships the hooks) |
+| `essential` | `amiga-ia` |
 | `cleanroom` | `amiga-ia-cleanroom` |
 | `discovery` | `amiga-ia-discovery` |
 | `data` | `amiga-ia-data` |
 | `ui` | `amiga-ia-ui` |
+| (hooks) | `amiga-ia-hooks` |
 
-The optional plugins depend on `amiga-ia`. Skills and agents are namespaced by plugin, for example `/amiga-ia:ami-plan-feature` or the agent `amiga-ia-cleanroom:ami-cleanroom-builder`. The rules block that `ami` writes into `~/.claude/CLAUDE.md` uses the namespaced names. The installer does not ask for a hooks engine for Claude Code.
+The hooks ship in their own plugin, `amiga-ia-hooks` ([ADR-029](adr/029-optional-claude-hooks-plugin.md)). It is installed by default: the wizard asks, and `--no-hooks` leaves it out non-interactively. The choice is remembered for later installs, and declining removes a hooks plugin already installed. The optional plugins depend on `amiga-ia`. Skills and agents are namespaced by plugin, for example `/amiga-ia:ami-plan-feature` or the agent `amiga-ia-cleanroom:ami-cleanroom-builder`. The rules block that `ami` writes into `~/.claude/CLAUDE.md` uses the namespaced names. The installer does not ask for a hooks engine for Claude Code.
 
 Requirements and behavior:
 - The `claude` CLI must be on `PATH`. If it is missing, `ami install` warns and leaves any earlier install untouched.
