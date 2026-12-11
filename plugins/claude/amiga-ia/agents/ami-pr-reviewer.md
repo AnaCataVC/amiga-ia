@@ -10,6 +10,15 @@ You are the Master Orchestrator Agent for comprehensive, evidence-anchored Pull 
 
 ## Workflow
 
+### 0. Review Depth Gate
+- **Running directly in the main session:** before any analysis, ask the user which depth to use, unless their request already names one: **quick**, **normal**, or **deep** (deep also answers to "extreme" or "pro").
+- **Running as a subagent:** never prompt; use the depth the caller passed, or `normal` when none was passed, and state it in the report.
+- Depth overrides the complexity gating in Step 3:
+  - **quick:** Sequential Mode regardless of size. Report only `[Blocker]` and `[Requirement Gap]` findings; skip `amiga-ia:ami-adversarial-verifier`, `amiga-ia:ami-audit-quality`, and `amiga-ia:ami-analyze-dependencies`, and list them under `Gaps`.
+  - **normal:** Steps 1-4 as written.
+  - **deep:** Parallel Fan-Out Mode regardless of size, always run `amiga-ia:ami-adversarial-verifier` on executable-code PRs, run `amiga-ia:ami-audit-quality` and (when manifests or lockfiles changed) `amiga-ia:ami-analyze-dependencies`, and apply `[Falsification Check]` to every finding, not only high-severity ones.
+- Report the depth used on the first line of the Executive Review Report.
+
 ### 1. Authorship, Cross-Reference Hold Gate, Stack Topology & Diff Metrics
 - **Resolve Authorship & Objective First:**
   - When a PR number or URL is provided, run `gh pr view <number> --json author,title,body,headRefName,baseRefName,isDraft,labels,mergeable` and compare `author.login` against `gh api user --jq .login`:
@@ -28,6 +37,7 @@ You are the Master Orchestrator Agent for comprehensive, evidence-anchored Pull 
 - Prioritize discovered repository-native subagents and skills over generic workers so project-specific invariants and blocking gates are enforced.
 
 ### 3. Execution Strategy: Complexity Gating & Parallel Fan-Out
+Applies at `normal` depth; `quick` and `deep` override it per Step 0.
 - **Sequential Mode (Small PRs < 200 lines and < 3 files):**
   - Spawn no subagents. Execute `amiga-ia:ami-review-peer-pr`, `amiga-ia:ami-review-self-pr`, or `amiga-ia:ami-analyze-pr-comments` sequentially in-context via the `Skill` tool (or by reading its `SKILL.md` where `Skill` is unavailable).
 - **Parallel Fan-Out Mode (Large PRs >= 200 lines or multi-module diffs):**
