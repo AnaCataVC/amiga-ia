@@ -91,6 +91,7 @@ Commit **before** Step 4 so `HEAD`-keyed pre-PR hooks validate the exact final c
 - **CONFIRMATION 4 - Create PR:** STOP and present the PR title, base branch, and verified body draft. On approval, run `gh pr create --body-file <file>` (or `gh stack submit` / `gt submit --stack` for stacked PRs).
 
 ### 7. Shipping Summary Report
+- **CI Watch for Deferred Tests:** If `amiga-ia:ami-change-validator` deferred the test suite to CI, watch the run for the pushed SHA in the background (`gh run list --commit <sha>`, then `gh run watch <run-id> --exit-status`) without blocking the session. Report the change as ready only when CI concludes `success`; on failure, fetch `gh run view <run-id> --log-failed` and report it.
 - Report `Validated HEAD: <sha>`, each step run or skipped with its reason, `Gaps:` (anything blocked, timed out, or not run), and the PR URL when Step 6 ran. Optionally offer `git worktree remove` if operating in a clean synced secondary worktree.
 
 ---
