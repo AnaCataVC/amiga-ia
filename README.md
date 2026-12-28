@@ -81,12 +81,12 @@ Claude Code plugins (managed by the claude CLI)
 └── amiga-ia, amiga-ia-cleanroom, amiga-ia-discovery, amiga-ia-data, amiga-ia-ui   # One per selected pack
 
 ~/.gemini/config/                   # Antigravity (Gemini) Global Configuration
-├── skills/ami-*/SKILL.md           # Declarative Skills (24 directories)
+├── skills/ami-*/SKILL.md           # Declarative Skills (25 directories)
 ├── agents/ami-*.md                 # Autonomous Subagents (12 profiles)
 └── rules/ami-rules.md              # Declarative Operational Rules
 
 ~/.codex/                           # Codex Global Configuration
-├── skills/ami-*/SKILL.md           # Codex Global Skills (24 directories)
+├── skills/ami-*/SKILL.md           # Codex Global Skills (25 directories)
 ├── agents/ami-*.toml               # Custom Subagents in TOML format (12 profiles)
 ├── AGENTS.md                       # Merged Behavioral Rules (Optional)
 └── hooks.json                      # Optional Lifecycle Hooks
@@ -130,7 +130,7 @@ npm run benchmark:cleanroom # Validates Cleanroom TDD (0% confirmation bias)
 > 📊 Detailed methodology, evaluation contracts, and raw metrics are documented in [benchmarks/README.md](benchmarks/README.md) and the generated [BENCHMARK_REPORT.md](benchmarks/results/BENCHMARK_REPORT.md).
 
 ### 5. Flagship Capabilities & Agent Profiles
-Amiga IA encompasses **36 built-in capabilities** (12 autonomous subagents and 24 declarative skills) strictly utilizing the `ami-` namespace prefix to prevent collisions with external ecosystems.
+Amiga IA encompasses **37 built-in capabilities** (12 autonomous subagents and 25 declarative skills) strictly utilizing the `ami-` namespace prefix to prevent collisions with external ecosystems.
 
 The matrix below highlights the core **flagship agents and skills** that drive the primary autonomous workflows:
 
@@ -149,7 +149,7 @@ The matrix below highlights the core **flagship agents and skills** that drive t
 | **ami-design-ux** | Skill | Master UX architect designing interaction models, user journeys, the 5 essential states, and microcopy (`docs/ux/`). |
 | **ami-prototype-ui** | Skill | Rapid scaffolding of self-contained, interactive HTML5 and Tailwind CSS UI mockups and screen prototypes (`docs/mockups/`). |
 
-> 📚 **Complete Catalog:** For the exhaustive reference, detailed schemas, and domain categorization of all 36 autonomous agents and declarative skills, see the [Full Capabilities Catalog](docs/catalog.md) ([Español](docs/catalog.es.md)).
+> 📚 **Complete Catalog:** For the exhaustive reference, detailed schemas, and domain categorization of all 37 autonomous agents and declarative skills, see the [Full Capabilities Catalog](docs/catalog.md) ([Español](docs/catalog.es.md)).
 
 ### 6. Key Learnings (Developer Takeaways)
 Building and scaling Amiga IA through its evolution into a fully agentic ecosystem yielded significant engineering lessons:
@@ -175,7 +175,7 @@ amiga-ia/
 │   ├── cleanroom-tdd/       # Double-Blind Cleanroom vs Single-Agent benchmark
 │   └── results/             # Raw metrics & generated BENCHMARK_REPORT.md
 ├── docs/                    # Persistent agent memory & documentation tree
-│   ├── catalog.md           # Full Capabilities Catalog (36 agents & skills)
+│   ├── catalog.md           # Full Capabilities Catalog (37 agents & skills)
 │   ├── adr/                 # Architectural Decision Records (ADRs 001-021)
 │   ├── architecture/        # Deep structural & adapter engineering guides
 │   ├── contracts/           # Formal Cleanroom TDD interface contracts

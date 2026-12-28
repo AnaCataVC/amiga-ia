@@ -2,7 +2,7 @@
 
 [English](catalog.md) | [Español](catalog.es.md)
 
-Complete specification and functional matrix of all **36 autonomous agents (12) and declarative skills (24)** included in the Amiga IA ecosystem. All capabilities strictly adhere to the `ami-` namespace prefix.
+Complete specification and functional matrix of all **37 autonomous agents (12) and declarative skills (25)** included in the Amiga IA ecosystem. All capabilities strictly adhere to the `ami-` namespace prefix.
 
 Capabilities ship in packs defined in `registry/packs.json`: `essential` (mandatory), `cleanroom` (section 2), `discovery` (`ami-discover-ai-agents`, `ami-discover-automations`), `data`, and `ui`. See the [CLI & Installation Guide](cli-installation-guide.md) for pack selection.
 
@@ -74,6 +74,7 @@ Specialized agents and declarative workflows for living interface specifications
 | **`ami-prototype-ui`** | Skill | Scaffolds self-contained, interactive HTML5 and Tailwind CSS UI mockups, screen prototypes, and visual specifications (`docs/mockups/`) for rapid feature validation. |
 | **`ami-design-ux`** | Skill | Master UX architect. Designs user journeys, mental models, interaction ergonomics, usability heuristics, UX state matrices (the 5 states), and actionable microcopy (`docs/ux/`). |
 | **`ami-audit-ui-consistency`** | Skill | Audits UI code and assets across web, desktop, and mobile platforms for design system token compliance, button hierarchy, interactive states, and zero icon duplication or semantic collisions. |
+| **`ami-generate-icons`** | Skill | Designs clean master SVG icons (or adapts raster/existing artwork) and exports verified multi-platform icon sets (`.ico`, `.icns`, PNG, SVG, maskable/adaptive) for web, desktop, and mobile apps. |
 
 ---
 

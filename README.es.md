@@ -81,12 +81,12 @@ Plugins de Claude Code (gestionados por la CLI claude)
 └── amiga-ia, amiga-ia-cleanroom, amiga-ia-discovery, amiga-ia-data, amiga-ia-ui   # Uno por pack seleccionado
 
 ~/.gemini/config/                   # Configuración Global de Antigravity (Gemini)
-├── skills/ami-*/SKILL.md           # Skills declarativas (24 directorios)
+├── skills/ami-*/SKILL.md           # Skills declarativas (25 directorios)
 ├── agents/ami-*.md                 # Subagentes autónomos (12 perfiles)
 └── rules/ami-rules.md              # Reglas operativas declarativas
 
 ~/.codex/                           # Configuración Global de Codex
-├── skills/ami-*/SKILL.md           # Skills Globales de Codex (24 directorios)
+├── skills/ami-*/SKILL.md           # Skills Globales de Codex (25 directorios)
 ├── agents/ami-*.toml               # Subagentes en formato TOML (12 perfiles)
 ├── AGENTS.md                       # Reglas de comportamiento (Opcional)
 └── hooks.json                      # Hooks opcionales de ciclo de vida
@@ -130,7 +130,7 @@ npm run benchmark:cleanroom # Valida TDD Cleanroom (0% sesgo de confirmación)
 > 📊 La metodología detallada, los contratos de evaluación y las métricas brutas están documentados en [benchmarks/README.md](benchmarks/README.md) y en el informe generado en [BENCHMARK_REPORT.md](benchmarks/results/BENCHMARK_REPORT.md).
 
 ### 5. Capacidades Insignia y Perfiles de Agente
-Amiga IA comprende **36 capacidades integradas** (12 subagentes autónomos y 24 skills declarativas) utilizando estrictamente el prefijo de espacio de nombres `ami-` para evitar colisiones con otros ecosistemas.
+Amiga IA comprende **37 capacidades integradas** (12 subagentes autónomos y 25 skills declarativas) utilizando estrictamente el prefijo de espacio de nombres `ami-` para evitar colisiones con otros ecosistemas.
 
 La siguiente matriz destaca los **agentes y habilidades insignia** que encabezan los principales flujos de trabajo autónomos:
 
@@ -149,7 +149,7 @@ La siguiente matriz destaca los **agentes y habilidades insignia** que encabezan
 | **ami-design-ux** | Skill | Arquitecto maestro de UX que diseña flujos de interacción, modelos mentales, los 5 estados esenciales y microcopy (`docs/ux/`). |
 | **ami-prototype-ui** | Skill | Creación ágil de maquetas de UI y pantallas interactivas autocontenidas en HTML5 y Tailwind CSS (`docs/mockups/`). |
 
-> 📚 **Catálogo Completo:** Para consultar la referencia exhaustiva, esquemas y la categorización por dominio de las 36 capacidades, consulta el [Catálogo Completo de Capacidades](docs/catalog.md) ([Español](docs/catalog.es.md)).
+> 📚 **Catálogo Completo:** Para consultar la referencia exhaustiva, esquemas y la categorización por dominio de las 37 capacidades, consulta el [Catálogo Completo de Capacidades](docs/catalog.md) ([Español](docs/catalog.es.md)).
 
 ### 6. Aprendizajes Clave (Key Learnings)
 El desarrollo y evolución iterativa de Amiga IA hacia un ecosistema plenamente agéntico proporcionó valiosas lecciones de ingeniería de software e inteligencia artificial:
@@ -175,7 +175,7 @@ amiga-ia/
 │   ├── cleanroom-tdd/       # Benchmark de TDD Cleanroom vs Agente Único
 │   └── results/             # Métricas brutas e informe BENCHMARK_REPORT.md
 ├── docs/                    # Árbol de memoria persistente y documentación del agente
-│   ├── catalog.md           # Catálogo Completo de Capacidades (36 agentes y skills)
+│   ├── catalog.md           # Catálogo Completo de Capacidades (37 agentes y skills)
 │   ├── adr/                 # Registros de Decisiones Arquitectónicas (ADRs 001-021)
 │   ├── architecture/        # Guías profundas de arquitectura y adaptadores
 │   ├── contracts/           # Contratos formales congelados para evaluación

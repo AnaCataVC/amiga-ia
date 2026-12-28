@@ -42,7 +42,7 @@ ami list            # muestra el catálogo del ecosistema y el estado local de a
 
 ## 3. Domain Packs y Extensiones de Runtime
 
-Amiga IA organiza sus **36 capacidades** (12 subagentes y 24 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
+Amiga IA organiza sus **37 capacidades** (12 subagentes y 25 skills declarativas) y extensiones de plataforma en paquetes lógicos definidos en `registry/packs.json`:
 
 ```text
 Ecosistema AMIGA IA
@@ -52,7 +52,7 @@ Ecosistema AMIGA IA
 │   ├── cleanroom   (TDD de doble ciego: ami-orchestrate-cleanroom, ami-cleanroom-arbiter, ami-cleanroom-builder, ami-cleanroom-tester)
 │   ├── discovery   (ami-discover-ai-agents, ami-discover-automations)
 │   ├── data        (Analítica y SQL: ami-data-scientist, ami-optimize-sql, ami-build-dashboard)
-│   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency)
+│   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency, ami-generate-icons)
 │
 └── Runtime Extensions (Plugins Específicos de Plataforma)
     └── claude-mods (6 mods en TypeScript/ESM para la CLI de Claude Code)
@@ -148,7 +148,7 @@ El diagnóstico audita de forma exhaustiva:
 1. **Paridad de Versiones:** Comprueba que los entornos locales coincidan con la versión del paquete CLI ejecutado.
 2. **Actualizaciones en NPM:** Verifica si existe una versión más reciente publicada en el registro de NPM.
 3. **Integridad de Plugins:** Compara los plugins de Claude Code instalados mediante la CLI `claude` con los packs seleccionados y avisa si quedan copias de Amiga IA en `~/.claude/skills` o `~/.claude/agents`. Para Antigravity, confirma la estructura de manifiestos, assets e iconos en `~/.gemini/config/plugins/amiga-ia`.
-4. **Validación de YAML Frontmatter:** Inspecciona las 24 skills y 12 subagentes verificando esquemas (`name:`, `description:`, `allowed-tools:`, permisos de escritura y delegación).
+4. **Validación de YAML Frontmatter:** Inspecciona las 25 skills y 12 subagentes verificando esquemas (`name:`, `description:`, `allowed-tools:`, permisos de escritura y delegación).
 5. **Sintaxis y Compatibilidad de Hooks:** Valida `settings.json` y los `hooks.json` de Antigravity y Codex. Avisa si quedan hooks de Amiga IA en `~/.claude/settings.json`, que se ejecutarían dos veces junto al plugin, y recomienda `ami install`.
 6. **Integración de Reglas:** Revisa los bloques delimitados en `CLAUDE.md`, `AGENTS.md` y `rules/ami-rules.md`.
 7. **Extensiones de Runtime (Claude Code):** Inspecciona los mods instalados en `~/.claude/mods/`.

@@ -2,7 +2,7 @@
 
 [English](catalog.md) | [Español](catalog.es.md)
 
-Especificación completa y matriz funcional de las **36 capacidades (12 subagentes autónomos y 24 skills declarativas)** incluidas en el ecosistema Amiga IA. Todas las capacidades se adhieren estrictamente al prefijo de espacio de nombres `ami-`.
+Especificación completa y matriz funcional de las **37 capacidades (12 subagentes autónomos y 25 skills declarativas)** incluidas en el ecosistema Amiga IA. Todas las capacidades se adhieren estrictamente al prefijo de espacio de nombres `ami-`.
 
 Las capacidades se distribuyen en packs definidos en `registry/packs.json`: `essential` (obligatorio), `cleanroom` (sección 2), `discovery` (`ami-discover-ai-agents`, `ami-discover-automations`), `data` y `ui`. Consulta la [Guía de la CLI e Instalación](cli-installation-guide.es.md) para elegir packs.
 
@@ -74,6 +74,7 @@ Agentes y habilidades especializadas para la creación ágil de prototipos visua
 | **`ami-prototype-ui`** | Skill | Genera maquetas autocontenidas e interactivas en HTML5 y Tailwind CSS (`docs/mockups/`) para la validación visual rápida de requerimientos. |
 | **`ami-design-ux`** | Skill | Arquitecto maestro de UX. Diseña flujos de usuario, modelos mentales, ergonomía de interacción, heurísticas de usabilidad, matrices de 5 estados (ideal, vacío, carga, error, parcial) y microcopy accionable (`docs/ux/`). |
 | **`ami-audit-ui-consistency`** | Skill | Audita código y recursos de UI en web, escritorio y móvil para verificar adherencia a tokens de diseño, jerarquía de botones, estados interactivos y ausencia de iconos duplicados. |
+| **`ami-generate-icons`** | Skill | Diseña iconos SVG maestros (o adapta arte raster/existente) y exporta sets verificados multiplataforma (`.ico`, `.icns`, PNG, SVG, maskable/adaptativos) para apps web, de escritorio y móviles. |
 
 ---
 

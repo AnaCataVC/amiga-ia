@@ -42,7 +42,7 @@ ami list            # displays the ecosystem catalog and local assistant status
 
 ## 3. Domain Packs & Runtime Extensions
 
-Amiga IA organizes its **36 capabilities** (12 subagents and 24 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
+Amiga IA organizes its **37 capabilities** (12 subagents and 25 declarative skills) and external platform mods into logical packages defined in `registry/packs.json`:
 
 ```text
 AMIGA IA Ecosystem
@@ -52,7 +52,7 @@ AMIGA IA Ecosystem
 │   ├── cleanroom   (Double-blind TDD: ami-orchestrate-cleanroom, ami-cleanroom-arbiter, ami-cleanroom-builder, ami-cleanroom-tester)
 │   ├── discovery   (ami-discover-ai-agents, ami-discover-automations)
 │   ├── data        (Analytics & SQL: ami-data-scientist, ami-optimize-sql, ami-build-dashboard)
-│   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency)
+│   └── ui          (UI/UX: ami-ui-builder, ami-design-ux, ami-prototype-ui, ami-audit-ui-consistency, ami-generate-icons)
 │
 └── Runtime Extensions (Platform-Specific Host Plugins)
     └── claude-mods (6 TypeScript/ESM mods for Claude Code CLI)
@@ -148,7 +148,7 @@ The diagnostic tool asserts:
 1. **Version Parity:** Asserts that all installed environments match the executing package version.
 2. **Registry Updates:** Checks NPM registry for newer package releases.
 3. **Plugin Integrity:** Compares the Claude Code plugins installed through the `claude` CLI with the selected packs, and warns about Amiga IA copies left in `~/.claude/skills` or `~/.claude/agents`. For Antigravity, confirms `~/.gemini/config/plugins/amiga-ia` manifests, assets, and icons exist.
-4. **Frontmatter Integrity:** Scans all 24 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
+4. **Frontmatter Integrity:** Scans all 25 skills and 12 subagents to assert standard YAML metadata (`name:`, `description:`, `allowed-tools:`, write permissions, and subagent delegation).
 5. **Hooks Syntax & Safety:** Validates `settings.json` and the Antigravity and Codex `hooks.json` files. Warns about Amiga IA hooks left in `~/.claude/settings.json`, which run twice next to the plugin, and recommends `ami install`.
 6. **Rules Ingestion:** Checks delimited blocks in `CLAUDE.md`, `AGENTS.md`, and `rules/ami-rules.md`.
 7. **Runtime Extensions (Claude Code):** Audits installed mods in `~/.claude/mods/`.
