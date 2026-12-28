@@ -71,7 +71,7 @@ The repository is distributed as an NPM package:
 ├── package.json                 ← Package registry and global command (amiga-ia-setup)
 ├── bin/setup.js                 ← Interactive installer (CLI wizard copy-paste)
 ├── scripts/build-manifests.js   ← Syncs hooks.json into hooks/hooks.json (`npm run build`)
-├── rules/                       ← Behavioral rules installed into ~/.claude/CLAUDE.md and ~/.gemini/config/rules/
+├── rules/                       ← Behavioral rules copied for Antigravity (~/.gemini/config/rules/); Claude (~/.claude/CLAUDE.md) and Codex (~/.codex/AGENTS.md) merge inline strings in bin/setup.js
 ├── tests/                       ← node:test suite (`npm test`, run in CI)
 ├── adapters/                    ← Universal Adapter to compile the XML catalog
 ├── agent/                       ← Main entrypoint exporting libraries
