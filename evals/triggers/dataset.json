@@ -381,6 +381,24 @@
       "hardNegatives": ["ami-prototype-ui", "ami-design-ux", "ami-ui-builder"]
     },
     {
+      "id": "trig-ui-icons-01",
+      "prompt": "Generate a multi-platform app icon set (.ico, .icns, favicon PNGs, and maskable PWA icon) from a clean master SVG for our desktop and web app.",
+      "language": "en",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-generate-icons"],
+      "hardNegatives": ["ami-prototype-ui", "ami-audit-ui-consistency", "ami-design-ux"]
+    },
+    {
+      "id": "trig-ui-icons-02",
+      "prompt": "Necesito generar el icono de mi app y exportarlo en .ico multi-tamaño, favicon.svg y PNGs para web y móvil.",
+      "language": "es",
+      "pack": "ui",
+      "collisionFamily": "ux-ui",
+      "expectedAnyOf": ["ami-generate-icons"],
+      "hardNegatives": ["ami-prototype-ui", "ami-audit-ui-consistency", "ami-design-ux"]
+    },
+    {
       "id": "trig-hard-quality-01",
       "prompt": "Antes de pushear, revisa si este diff mete deuda técnica o duplicación nueva.",
       "language": "es",
