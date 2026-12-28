@@ -315,7 +315,7 @@ describe('Tri-Ecosystem End-to-End Installation Test Suite', () => {
     it('simulates full Codex installation in path with spaces and dollar signs, asserting zero placeholder leaks and resolvable skill paths', () => {
       const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-e2e-$special user-codex-'));
       const codexDir = path.join(tmpHome, '.codex');
-      const codexUserSkillsDir = path.join(tmpHome, '.agents', 'skills');
+      const codexUserSkillsDir = path.join(tmpHome, '.codex', 'skills');
       const targetAgentsDir = path.join(codexDir, 'agents');
 
       // 1. Install skills and agents

@@ -11,7 +11,7 @@ const homeDir = os.homedir();
 const claudeDir = path.join(homeDir, '.claude');
 const geminiDir = path.join(homeDir, '.gemini', 'config');
 const codexDir = path.join(homeDir, '.codex');
-const codexUserSkillsDir = path.join(homeDir, '.agents', 'skills');
+const codexUserSkillsDir = path.join(homeDir, '.codex', 'skills');
 
 const sourceSkillsDir = path.join(__dirname, '../skills');
 const sourceAgentsDir = path.join(__dirname, '../agents');
@@ -1448,7 +1448,7 @@ async function runInstall(options = {}) {
       if (fs.existsSync(src)) copyRecursiveSync(src, dest, 'codex', { codexUserSkillsDir });
     }
     saveVersionManifest(codexDir, currentVersion, { installedPacks: selectedPacks, files: receiptFileEntries(packCapabilities, '.toml') });
-    console.log(pc.green(`✅ Codex skills installed in ~/.agents/skills/ and custom subagents in ~/.codex/agents/ [packs: ${selectedPacks.join(', ')}].`));
+    console.log(pc.green(`✅ Codex skills installed in ~/.codex/skills/ and custom subagents in ~/.codex/agents/ [packs: ${selectedPacks.join(', ')}].`));
 
     const codexRuleContent = `## Amiga IA Universal Directives
 - **Skills & Subagents:** Inspect and proactively invoke \`ami-*\` skills and custom subagents for planning, coding sessions, git hygiene, documentation, PR reviews, and releases.

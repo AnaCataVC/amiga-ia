@@ -454,7 +454,7 @@ describe('Amiga IA setup.js copyRecursiveSync tests', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-copy-test-codex-'));
     const srcDir = path.join(tmpDir, 'src');
     const destDir = path.join(tmpDir, 'dest');
-    const codexSkillsDir = path.join(tmpDir, 'user', '.agents', 'skills');
+    const codexSkillsDir = path.join(tmpDir, 'user', '.codex', 'skills');
     fs.mkdirSync(srcDir, { recursive: true });
     const toml = 'developer_instructions = "Read __AMIGA_CODEX_SKILLS_DIR__/ami-review/SKILL.md"\n';
     fs.writeFileSync(path.join(srcDir, 'ami-review.toml'), toml);
@@ -473,7 +473,7 @@ describe('Amiga IA setup.js copyRecursiveSync tests', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiga-copy-test-codex-dollar-'));
     const srcDir = path.join(tmpDir, 'src');
     const destDir = path.join(tmpDir, 'dest');
-    const codexSkillsDir = path.join(tmpDir, '$special_user', '.agents', 'skills');
+    const codexSkillsDir = path.join(tmpDir, '$special_user', '.codex', 'skills');
     fs.mkdirSync(srcDir, { recursive: true });
     const toml = 'developer_instructions = "Read __AMIGA_CODEX_SKILLS_DIR__/ami-review/SKILL.md"\n';
     fs.writeFileSync(path.join(srcDir, 'ami-review.toml'), toml);
@@ -532,7 +532,7 @@ describe('Amiga IA setup.js structural integrity tests', () => {
     assert.match(setupContent, /const\s+sourceCodexSkillsDir\s*=\s*path\.join\(__dirname,\s*['"]\.\.\/codex\/skills['"]\);/);
     assert.match(setupContent, /const\s+sourceCodexAgentsDir\s*=\s*path\.join\(__dirname,\s*['"]\.\.\/codex\/agents['"]\);/);
     assert.match(setupContent, /const\s+codexDir\s*=\s*path\.join\(homeDir,\s*['"]\.codex['"]\);/);
-    assert.match(setupContent, /const\s+codexUserSkillsDir\s*=\s*path\.join\(homeDir,\s*['"]\.agents['"],\s*['"]skills['"]\);/);
+    assert.match(setupContent, /const\s+codexUserSkillsDir\s*=\s*path\.join\(homeDir,\s*['"]\.codex['"],\s*['"]skills['"]\);/);
 
     const hooksJsonPath = path.resolve(__dirname, '../hooks.json');
     assert.ok(fs.existsSync(hooksJsonPath), 'hooks.json must exist');

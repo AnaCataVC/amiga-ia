@@ -461,7 +461,7 @@ describe('Contract: Codex Semantic Compiler & Runtime Neutralization', () => {
         'codex/skills/ must contain generated skill files'
       );
 
-      const rawSkillPathRegex = /(?:~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g;
+      const rawSkillPathRegex = /(?:~\/\.codex\/skills\/|~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g;
       const unmappedOccurrences = [];
 
       for (const filePath of skillFiles) {

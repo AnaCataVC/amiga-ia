@@ -15,7 +15,7 @@ function resolveCodexSkillReferences(instructions, skillNames, sourceFile) {
   if (typeof instructions !== 'string') return '';
   return instructions
     .replace(/\r\n/g, '\n')
-    .replace(/(?:~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g, (reference, skillName) => {
+    .replace(/(?:~\/\.codex\/skills\/|~\/\.agents\/skills\/|skills\/)(ami-[a-z0-9-]+)\/SKILL\.md/g, (reference, skillName) => {
       if (!skillNames.has(skillName)) {
         throw new Error(`${sourceFile} references missing skill ${skillName}`);
       }
