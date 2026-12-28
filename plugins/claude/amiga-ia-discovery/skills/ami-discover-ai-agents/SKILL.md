@@ -90,7 +90,7 @@ Before proposing capabilities, apply the strict architectural distinction:
 - **Skills Directory:** `.claude/skills/<name>/SKILL.md`
   - Frontmatter declares `name`, `description`, and `allowed-tools:` using PascalCase capabilities (`Bash, Read, Grep, Glob, Write, Edit`).
 - **Agents Directory:** `.claude/agents/<name>.md`
-  - Frontmatter declares `name`, `description`, `tools:` (or `allowed-tools:`), optional `disallowedTools:`, and optional `model: inherit`.
+  - Frontmatter declares `name`, `description`, `tools:` (Claude Code ignores `allowed-tools` on agents), optional `disallowedTools:`, and optional `model: inherit`.
 
 #### C. OpenAI Codex Specifications
 - **Skills Directory:** `.agents/skills/<name>/SKILL.md`

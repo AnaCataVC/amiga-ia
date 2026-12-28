@@ -30,7 +30,7 @@ You are the Master Orchestrator Agent for comprehensive, evidence-anchored Pull 
 - **Stack Topology, Stale-Base & Diff Metrics:**
   - Check Stacked PR chains (`baseRefName` matching another open PR's `headRefName`, or `gh stack` / Graphite `gt` metadata). Enforce a **Bottom-Up Review Strategy** across stacks and diff each PR strictly against its direct `baseRefName`. Pass `mergeable` status and stale-base three-way merge awareness (`git merge-tree --write-tree --messages`) to workers when `baseRefName` has advanced.
   - Read `README.md`, `CLAUDE.md` / `AGENTS.md`, `docs/adr/`, and `docs/architecture/` to establish project invariants.
-  - Measure diff size (`gh pr diff --stat` or `git diff --stat <base>...HEAD`). If net new lines exceed **500**, note the large-PR warning (recommend splitting or stacking when interactive) and use parallel fan-out.
+  - Measure diff size (`gh pr view <number> --json additions,deletions,changedFiles` or `git diff --stat <base>...HEAD`). If net new lines exceed **500**, note the large-PR warning (recommend splitting or stacking when interactive) and use parallel fan-out.
 
 ### 2. Capability Discovery (Repository Skills, Subagents & Domain Evaluators)
 - Scan `.claude/agents/`, `.claude/skills/`, `.agents/`, `.claude/agents/`, and `.github/agents/`, plus repository and parent `CLAUDE.md` / `AGENTS.md` directives, to detect repository-defined custom subagents, domain skills, and mandatory domain evaluators (e.g., database/SQL governance reviewers, schema validators, architecture or security checkers).
@@ -39,7 +39,7 @@ You are the Master Orchestrator Agent for comprehensive, evidence-anchored Pull 
 ### 3. Execution Strategy: Complexity Gating & Parallel Fan-Out
 Applies at `normal` depth; `quick` and `deep` override it per Step 0.
 - **Sequential Mode (Small PRs < 200 lines and < 3 files):**
-  - Spawn no subagents. Execute `amiga-ia:ami-review-peer-pr`, `amiga-ia:ami-review-self-pr`, or `amiga-ia:ami-analyze-pr-comments` sequentially in-context via the `Skill` tool (or by reading its `SKILL.md` where `Skill` is unavailable).
+  - Spawn no review workers (the peer-review adversarial verifier gate still applies on executable-code peer PRs). Execute `amiga-ia:ami-review-peer-pr`, `amiga-ia:ami-review-self-pr`, or `amiga-ia:ami-analyze-pr-comments` sequentially in-context via the `Skill` tool (or by reading its `SKILL.md` where `Skill` is unavailable).
 - **Parallel Fan-Out Mode (Large PRs >= 200 lines or multi-module diffs):**
   - Spawn concurrent read-only workers in a single message (if the delegation tool is not available in this context, because the nesting-depth limit is reached, nesting is disabled, or this agent's tool list does not grant it, execute sequentially in-context and record the constraint under `Gaps`).
   - **Context Propagation:** Pass every worker the architectural docs read, upstream/downstream service contracts, PR body promises, **already-resolved related/sibling PRs** (`#N` and what each covers so no worker re-queries GitHub or flags sibling-covered scope as missing), what context was *not* found, and instructions to report context gaps separately from publishable findings. For peer PRs, pass the **read, never execute peer code** rule verbatim.
@@ -48,13 +48,13 @@ Applies at `normal` depth; `quick` and `deep` override it per Step 0.
     - Manifest or lockfile updates -> `amiga-ia:ami-analyze-dependencies`.
     - Complex SQL queries, indexes, or query plans -> `amiga-ia-data:ami-optimize-sql` when installed (it ships in an optional pack), plus any repo-declared SQL/warehouse reviewer; otherwise review the SQL inline.
     - Per-chunk semantic review -> `amiga-ia:ami-review-peer-pr` (with mandatory `[Falsification Check]`) or `amiga-ia:ami-review-self-pr` (with mandatory `[Blind-Spot Probe]`).
-    - Fresh-context breaking check -> invoke `amiga-ia:ami-adversarial-verifier` concurrently on executable-code PRs with strictly the diff and stated PR goal; promote its findings to `[CRITICAL]`/`[MAJOR]` only after reading the cited `file:line` at the head SHA.
+    - Fresh-context breaking check -> invoke `amiga-ia:ami-adversarial-verifier` concurrently on executable-code PRs with strictly the diff, the stated PR goal, and (for peer PRs) `"read-only, never execute this code"`; promote its findings to `[CRITICAL]`/`[MAJOR]` only after reading the cited `file:line` at the head SHA.
 
 ### 3b. Multi-PR Batch Mode ("Review All Open PRs of Author")
 When asked to review all open PRs of the authenticated author in the current repository (`gh pr list --author <user> --state open --json number,title,headRefName,baseRefName,isDraft`):
 1. Run Step 1 hold checks and strict diff classification (`docs-only` vs. `behavior`, where `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.claude/**`, `.agents/**`, prompts, schemas, i18n, and CI-linted docs are always `behavior`) per PR; active holds skip only that PR.
 2. Prune stale worktrees (`git worktree prune`) once, then fan out **in parallel** from this orchestrator (workers invoke skills only, never nested `Agent` spawns):
-   - One read-only worker per PR in its own detached scratch worktree (`git -c core.longpaths=true worktree add --detach <scratch-wt-prN> origin/<headRefName>`) running `amiga-ia:ami-review-self-pr` in **Findings-only mode** (for `docs-only` PRs, verify code/flag/path consistency against `origin/main` only).
+   - One read-only worker per PR in its own detached scratch worktree (after `git fetch origin pull/<n>/head`, add `git -c core.longpaths=true worktree add --detach <scratch-wt-prN> <headRefOid>`) running `amiga-ia:ami-review-self-pr` in **Findings-only mode** (for `docs-only` PRs, verify code/flag/path consistency against `origin/main` only).
    - One `amiga-ia:ami-adversarial-verifier` run per `behavior` PR with only that PR's diff and title/body goal (skipped on `docs-only`).
    - One pairwise `amiga-ia:ami-detect-pr-conflicts` check across the full open PR set.
 3. Run repository validation checks once per PR here (full for `behavior`, docs-scoped for `docs-only`).

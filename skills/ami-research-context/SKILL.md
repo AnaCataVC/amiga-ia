@@ -12,15 +12,14 @@ When this skill is invoked, you must act as a dedicated technical researcher. Yo
 
 1. **Understand the Gap & Deduplication Check:**
    - Check if a research file already exists under `docs/external-references/<topic-slug>.md` or in the active session context. If it already answers the question, cite it and stop without searching the web. If only part of it is outdated, identify that part and re-research only it, extending the file incrementally. Do not search the web, read URLs, or write files before this check closes.
-   - Check if the user has already provided a link to the documentation or the topic they want to research. If not, ask the user for the topic and if they have a link to share.
-   - Make sure you understand the user's need and what information they are looking for. If you don't understand, ask for clarification. Don't start the research until you understand the user's need.
+   - If the topic is ambiguous or missing (and no orchestrator prompt supplied it), ask the user for the topic and any documentation link before starting. Do not stop to ask when the topic is already clear.
    - If the user provides a link to explain what they want to research, **ALWAYS** inspect the URL content with the available URL reading tool and don't rely solely on the URL text. If you can't read the URL content, explain it to the user and ask them to paste the raw content directly into the chat. 
 
 2. **Research via Tools:**
    - Actively use your web search or URL reading tools to fetch live documentation.
    - When the question is a choice between libraries or stacks, benchmark the candidates, verify their current stable versions, and check their maintenance status.
    - **CRITICAL FALLBACK:** If you encounter permission errors, CAPTCHAs, or cannot access a specific URL, you MUST notify the user immediately. Ask them to take screenshots of the page or paste the raw content directly into the chat. Do NOT guess or hallucinate the content if the URL fails.
-   - Check if the documentation is outdated. If yes, you MUST search for the newer documentation and repeat the reading process. Do not stop until you find the correct and up-to-date documentation.
+   - Check if the documentation is outdated. If yes, search for the newer documentation and repeat the reading process.
    - Check if the documentation is too generic or high-level. If yes, you MUST ask the user for more specific details or keywords to refine the search.
    - If finding the correct and updated documentation is ultimately impossible, let the user know exactly what you found and what you couldn't find. Explain the problem clearly.
 

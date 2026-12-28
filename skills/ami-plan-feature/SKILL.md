@@ -74,7 +74,7 @@ When invoked to plan a feature, you MUST follow this sequence:
 - **Worker Context Injection:** When delegating other tasks to subagents, **inject the specific task requirements, relevant ADR constraints, and target file paths directly into their prompt** so worker agents do not waste tokens re-discovering repository context.
 
 ### 8. Quality Assurance & Final Sign-off
-- You MUST NOT verify the quality of your own work or your delegates' work manually, as this introduces bias and bottlenecks.
+- Do not self-approve quality; do check delegates' tool calls, exit codes, and resulting artifacts, then obtain independent QA.
 - Once execution is complete, you MUST invoke an independent QA auditor or verifier (using `skills/ami-audit-quality/SKILL.md`, `agents/ami-adversarial-verifier.md`, or `agents/ami-repo-auditor.md`) to verify that the feature meets the original constraints and quality standards.
 - If novel architectural patterns, surprises, or non-obvious fixes occurred during the feature lifecycle, invoke `skills/ami-manage-docs/SKILL.md` (Mode D) to persist the learnings into `docs/learning/` or draft an ADR under `docs/adr/`.
 - Review the QA agent's final report. You retain accountability by making the final "go/no-go" sign-off, but you must only consider the feature 'done' after independent QA approval.

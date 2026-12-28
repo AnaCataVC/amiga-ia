@@ -27,8 +27,8 @@ Review the target screen or workflow requirements (provided by the user, `amiga-
 
 Choose the delivery surface according to the target environment and user request:
 1. **Persistent Repository Mockups (`docs/mockups/<feature-slug>.html` — Default):**
-   - Include Tailwind CSS via official CDN script tag (`<script src="https://cdn.tailwindcss.com"></script>`).
-   - Configure a clean Tailwind custom script block if custom brand colors or fonts are specified.
+   - Include Tailwind CSS v4 via official Play CDN script tag (`<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`).
+   - Define custom brand colors, fonts, or theme values in a `<style type="text/tailwindcss">@theme { ... }</style>` block.
 2. **Native Inline Chat Widgets (When Running in Environments with Built-in `generative_ui`):**
    - If the user asks for an inline interactive widget directly inside the chat canvas rather than a persistent repository file, follow the platform's built-in `generative_ui` skill conventions (using its CSP-allowlisted Tailwind script and semantic theme CSS variables such as `--background`, `--card`, `--foreground`, and `<agent-embed>`).
 3. **Semantic Structure:**

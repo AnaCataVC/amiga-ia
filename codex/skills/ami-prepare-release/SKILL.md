@@ -83,7 +83,7 @@ For example, a repository that declares English and Spanish notes emits the Engl
 Present the prepared release bundle clearly:
 1. **Target Version Tag:** e.g., `v5.2.0`
 2. **Release Notes Draft:** one block per declared language, in the declared order, with the resolved language set and its source.
-3. CONFIRMATION 1 - Publish release: STOP and present the target tag, the notes draft, and any manifest version changes to the user. Await explicit approval before creating the tag, publishing the release, or editing package manifests.
+3. CONFIRMATION 1 - Publish release: STOP and present the target tag, the notes draft, and any manifest version changes to the user. Await explicit approval before creating the tag, publishing the release, or editing package manifests. (When invoked by `ami-release-manager`, this gate is satisfied by the manager's Confirmation 1.)
 
 Version-bump and build order, publishing, post-publish verification, and cleanup are owned by `ami-release-manager` (Steps 4-8).
 

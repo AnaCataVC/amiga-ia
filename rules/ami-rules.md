@@ -42,7 +42,7 @@ This rule file provides declarative operational guardrails for Antigravity agent
 - **Ask the System, Not a Wrapper:** Before asserting live system state, query the authoritative source closest to the running system; if inaccessible, mark it unverified. Never persist live-queryable facts (PR state, tags, row counts, versions) in static docs/memory where they go stale.
 - **Minimum-Change Ladder:** Before adding code or dependencies, stop at the first viable rung: not needed -> reuse/extend -> stdlib -> native platform -> installed dependency -> minimum new code. Never remove trust-boundary validation, data-loss handling, or security to simplify.
 - **Single Root-Cause Remediation:** Diagnose the root cause, test one fix, and ship once; avoid stacked speculative fixes.
-- **PowerShell on Windows:** When running commands in PowerShell, never chain with `&&` or `||` (use `;` or `try/catch`), quote Git revision expressions containing `@{...}` (e.g., `'@{u}..HEAD'`), and quote paths containing spaces.
+- **PowerShell on Windows:** In Windows PowerShell 5.1 (not PowerShell 7+/pwsh), never chain commands with `&&` or `||` (use `;` and check `$LASTEXITCODE` or use `try/catch`). Always quote Git revision expressions containing `@{...}` (e.g., `'@{u}..HEAD'`) and quote paths containing spaces.
 
 ## 7. GitHub Actions CI/CD & Release Hygiene
 - **CI vs. Release Decoupling:** Keep day-to-day `ci.yml` (`push`/`pull_request` checks) separate from `release.yml` (triggered on `v*` tags).
