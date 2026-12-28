@@ -85,8 +85,8 @@ Claude Code plugins (managed by the claude CLI)
 ├── agents/ami-*.md                 # Autonomous Subagents (12 profiles)
 └── rules/ami-rules.md              # Declarative Operational Rules
 
-~/.agents/skills/                   # Codex Global Skills (24 directories)
 ~/.codex/                           # Codex Global Configuration
+├── skills/ami-*/SKILL.md           # Codex Global Skills (24 directories)
 ├── agents/ami-*.toml               # Custom Subagents in TOML format (12 profiles)
 ├── AGENTS.md                       # Merged Behavioral Rules (Optional)
 └── hooks.json                      # Optional Lifecycle Hooks
@@ -101,7 +101,7 @@ To cleanly detach Amiga IA from your AI coding environments:
 * **Agent Skills (XML + Markdown Lazy Loading):** A token-efficient architecture where an index of available tools is compiled into the system prompt, allowing AI models to open and consume imperative skill instructions only when actively required.
 * **Multi-Skill Parallel Orchestration (ADR-002):** Decentralized subagent profiles (such as `ami-pr-reviewer`, `ami-release-manager`, and `ami-repo-auditor`) coordinate parallel worker threads to scan codebase technical debt, verify pre-push consistency, and review code concurrently.
 * **Double-Blind Cleanroom TDD Triad (ADR-012, ADR-017):** Decoupled implementer (`ami-cleanroom-builder`) and QA tester (`ami-cleanroom-tester`) subagents mediated by `ami-cleanroom-arbiter` operating strictly across frozen interface contracts (`docs/contracts/`), eliminating test overfitting and confirmation bias.
-* **Tri-Ecosystem Distribution & Semantic Compiler (ADR-014, ADR-015, ADR-016, ADR-028):** Transforms canonical Markdown sources into platform-native formats across Anthropic Claude Code (native plugins generated into `plugins/claude/`), Google Antigravity (`~/.gemini/config/`), and OpenAI Codex (`~/.agents/` & `~/.codex/`), compiling native TOML subagent manifests and performing dynamic path expansion (`__AMIGA_CODEX_SKILLS_DIR__`).
+* **Tri-Ecosystem Distribution & Semantic Compiler (ADR-014, ADR-015, ADR-016, ADR-028):** Transforms canonical Markdown sources into platform-native formats across Anthropic Claude Code (native plugins generated into `plugins/claude/`), Google Antigravity (`~/.gemini/config/`), and OpenAI Codex (`~/.codex/`), compiling native TOML subagent manifests and performing dynamic path expansion (`__AMIGA_CODEX_SKILLS_DIR__`).
 * **Dual-Mode Code Review & Adversarial Falsification (ADR-006, ADR-013):** Proactive adversarial auditing (`ami-adversarial-verifier`) evaluating PRs through dual review modes (Static Code Review vs. Full Dynamic Review with test execution) and 5-dimension blind-spot probes to eliminate false positives.
 * **Autonomous UI Prototyping & Consistency Auditing (ADR-018):** Offloads verbose layout markup to `ami-ui-builder`, scaffolding self-contained HTML5/Tailwind living visual specifications (`docs/mockups/`) and auditing design system token adherence across Web, Desktop, and Mobile.
 * **Zero-Overhead Stateless Execution (ADR-003):** Background security hooks are optimized for token economy and zero memory pollution, operating seamlessly through zero-dependency Node.js scripts on Windows, macOS, and Linux.
