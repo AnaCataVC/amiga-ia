@@ -104,7 +104,8 @@
       "skills": [
         "ami-design-ux",
         "ami-prototype-ui",
-        "ami-audit-ui-consistency"
+        "ami-audit-ui-consistency",
+        "ami-generate-icons"
       ]
     }
   },
